@@ -19,7 +19,7 @@
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 html,body{margin:0;height:100%}
-body{background:var(--desk);color:#000;font:14px/1.35 Tahoma,"MS Sans Serif","Segoe UI",Verdana,Arial,sans-serif;overflow-x:clip;padding:max(env(safe-area-inset-top),0px) 0 0}
+body{background:var(--desk);color:#000;font:14px/1.35 Tahoma,"MS Sans Serif","Segoe UI",Verdana,Arial,sans-serif;overflow-x:clip;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -45,7 +45,7 @@ fieldset{border:2px groove #fff;margin:8px 0 0;padding:6px 8px 8px}
 legend{padding:0 4px}
 </style>
 <div class="win out" id="win">
-<div class="title"><svg class="ico" viewBox="0 0 18 18"><rect width="18" height="18" fill="#000"/><path d="M1 14 L4 13 L6 4 L8 12 L10 8 L12 12 L14 10 L17 13" fill="none" stroke="#3f3" stroke-width="1.6"/></svg><span class="t">FreqScope - Frequency Analyzer</span><button class="tbtn" data-a="help" aria-label="Help">?</button></div>
+<div class="title"><svg class="ico" viewBox="0 0 18 18"><rect width="18" height="18" fill="#000"/><path d="M1 14 L4 13 L6 4 L8 12 L10 8 L12 12 L14 10 L17 13" fill="none" stroke="#3f3" stroke-width="1.6"/></svg><span class="t">FreqScope 2.5 - Frequency Analyzer</span><button class="tbtn" data-a="help" aria-label="Help">?</button></div>
 
 <style>
 .menubar{display:flex;flex-wrap:wrap;padding:2px 0;position:relative;z-index:20}
@@ -254,7 +254,7 @@ td.n{text-align:right}
 .meter{height:30px;padding:2px;background:#fff}.meter i{display:block;height:100%;width:0;background:repeating-linear-gradient(90deg,#c00 0 10px,transparent 10px 12px)}
 textarea{width:100%;min-height:70px;font:16px Tahoma,sans-serif;background:#fff;border:2px solid;border-color:var(--sh) var(--hi) var(--hi) var(--sh);box-shadow:inset 1px 1px var(--dk);padding:4px}
 .mono{font-family:"Lucida Console","Courier New",monospace}
-#flash{position:fixed;inset:0;background:#fff;z-index:70}
+#flash{position:fixed;inset:0;background:#000;z-index:70;display:flex;align-items:flex-end;justify-content:center;color:#444;font-size:14px;padding:20px}#flash.w{background:#fff}
 </style>
 <div class="row" id="spyNav" role="tablist" aria-label="Spy tools">
 <button data-sp="msg" class="on">Messenger</button><button data-sp="bcn">Beacons</button><button data-sp="mor">Morse</button><button data-sp="son">Sonar</button><button data-sp="voc">Voice</button><button data-sp="stg">Hidden msg</button><button data-sp="whn">Whine</button>
@@ -284,7 +284,9 @@ textarea{width:100%;min-height:70px;font:16px Tahoma,sans-serif;background:#fff;
 <input type="text" id="oTx" value="SOS AGENT 47" style="width:100%" aria-label="Morse text">
 <div class="mono" id="oCode" style="margin:6px 0;word-break:break-all"></div>
 <div class="row"><label>Speed <input type="number" id="oWpm" value="15" min="5" max="40" style="width:70px"> WPM</label><label>Tone <input type="number" id="oHz" value="700" min="300" max="3000" style="width:80px"> Hz</label>
-<label><input type="checkbox" id="oFlash" style="width:20px;height:20px;vertical-align:middle"> Flash screen</label></div>
+</div>
+<div class="row"><span>Send with:</span><label><input type="checkbox" id="oSnd" checked style="width:20px;height:20px;vertical-align:middle"> Sound</label><label><input type="checkbox" id="oFlash" style="width:20px;height:20px;vertical-align:middle"> Screen flash</label><label><input type="checkbox" id="oTorch" style="width:20px;height:20px;vertical-align:middle"> Torch</label></div>
+<p class="hint" style="margin:0">For a camera receiver use 6–8 WPM. Screen flash and Torch start with a 1.2 s calibration flash.</p>
 <div class="row"><button id="oPlay">&#9654;&#xFE0E; Send Morse</button><button id="oStop">&#9632;&#xFE0E; Stop</button></div>
 </fieldset>
 <fieldset><legend>Morse decoder</legend>
@@ -293,6 +295,16 @@ textarea{width:100%;min-height:70px;font:16px Tahoma,sans-serif;background:#fff;
 <div class="tw in mono" id="oOut" style="padding:6px 8px;min-height:60px;font-size:18px"></div>
 <div class="row"><button id="oCopy">Copy text</button><button id="oClr">Clear</button></div>
 <p class="hint">Works with a beep or a whistle. Hold the mic near the sound. Speed adapts automatically (5–30 WPM).</p>
+</fieldset>
+<fieldset><legend>Light decoder (camera)</legend>
+<div class="row"><button id="lOn">&#9679;&#xFE0E; Start camera</button><button id="lOff">&#9632;&#xFE0E; Stop</button><label>Aim box <select id="lBox"><option value=".1">Small</option><option value=".2" selected>Medium</option><option value=".4">Large</option></select></label></div>
+<div class="plot in" id="lWrap" style="height:clamp(200px,40vh,360px)"><video id="lVid" playsinline muted style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain"></video><div id="lRoi" style="position:absolute;border:2px solid #f33;box-shadow:0 0 0 1px #000;pointer-events:none;display:none"></div><div id="lMsg" class="hint" style="position:absolute;left:8px;top:6px;color:#8c8">Camera off</div></div>
+<div class="row"><span class="lamp" id="lLamp"></span><span class="mono" id="lInfo">---</span></div>
+<div class="meter in"><i id="lMet"></i></div>
+<div class="tw in mono" id="lOut" style="padding:6px 8px;min-height:50px;font-size:18px;margin-top:6px"></div>
+<div class="row"><button id="lCopy">Copy text</button><button id="lClr">Clear</button></div>
+<p class="hint">1. Sender: Morse sender, Torch or Screen flash, 6–8 WPM. 2. Receiver: Start camera. Tap the preview on the light to move the red box onto it. 3. Hold the phone still, or rest it on something. Best in dim light. A torch at night works over long distances.</p>
+<p class="hint"><b>NOTE:</b> The camera and the torch work in the installed app only. The Claude viewer blocks them.</p>
 </fieldset></div>
 
 <div class="spp" id="sp-son" hidden>
@@ -386,7 +398,7 @@ textarea{width:100%;min-height:70px;font:16px Tahoma,sans-serif;background:#fff;
 </div>
 
 <div class="modal" id="dlg" hidden><div class="win out dlg" role="dialog" aria-modal="true" aria-labelledby="dlgT"><div class="title"><span class="t" id="dlgT">FreqScope</span><button class="tbtn" id="dlgX" aria-label="Close">×</button></div><div class="dlgb" id="dlgB"></div><div class="dlgf" id="dlgF"></div></div></div>
-<div id="flash" hidden></div>
+<div id="flash" hidden>Tap to stop</div>
 <input type="file" id="file" accept="audio/*,video/*" hidden>
 
 <script>
@@ -627,7 +639,7 @@ savecsv:()=>{if(!R)return;let s='freq_hz,db\n';for(let i=1;i<R.db.length;i++){co
 copy:()=>copy(resultsText(),'Results'),storeA:()=>{if(!R||!R.A){st('Nothing to store');return}refA={db:R.db.slice(),binHz:R.binHz,f0:R.f0,A:R.A,label:(R.src||'Live')+' '+new Date().toLocaleTimeString()};st('Stored as A');cmpTable();redraw()},
 clearA:()=>{refA=null;$('tCmp').innerHTML='';$('cIns').innerHTML='<li>Store a measurement as A, then measure again.</li>';redraw();st('A cleared')},
 logx:()=>{S.logx=!S.logx;saveS();sgInit();if(R&&R.x)sgFromBuffer(R.x,R.sr);redraw();st(S.logx?'Log frequency axis':'Linear frequency axis')},
-settings,help:()=>dialog('How to use FreqScope',HELP),about:()=>dialog('About FreqScope','<p><b>FreqScope 2.3</b></p><p>Frequency analyzer: FFT spectrum (Welch average), YIN pitch detection, peak Q, harmonic and hum classification, spectrogram, tuner, generator.</p><p>Works offline when installed.</p>')};
+settings,help:()=>dialog('How to use FreqScope',HELP),about:()=>dialog('About FreqScope','<p><b>FreqScope 2.5</b></p><p>Frequency analyzer: FFT spectrum (Welch average), YIN pitch detection, peak Q, harmonic and hum classification, spectrogram, tuner, generator.</p><p>Works offline when installed.</p>')};
 document.addEventListener('click',e=>{const m=e.target.closest('.mi>button');document.querySelectorAll('.mi').forEach(x=>{if(!m||x!==m.parentElement){x.classList.remove('open');x.firstElementChild.setAttribute('aria-expanded','false')}});
 if(m){const p=m.parentElement,o=!p.classList.contains('open');p.classList.toggle('open',o);m.setAttribute('aria-expanded',o);return}
 const a=e.target.closest('[data-a]');if(a){const k=a.dataset.a;if(k.startsWith('tab:'))showTab(k.slice(4));else ACT[k]&&ACT[k]()}
@@ -817,11 +829,19 @@ const MOR={A:'.-',B:'-...',C:'-.-.',D:'-..',E:'.',F:'..-.',G:'--.',H:'....',I:'.
 const RMOR=Object.fromEntries(Object.entries(MOR).map(([k,v])=>[v,k]));
 const toMorse=t=>t.toUpperCase().split(/\s+/).filter(Boolean).map(w=>[...w].map(c=>MOR[c]||'').filter(Boolean).join(' ')).join(' / ');
 $('oTx').oninput=()=>$('oCode').textContent=toMorse($('oTx').value);$('oTx').oninput();
-function morseStop(){if(SP.ms){try{SP.ms.o.stop()}catch(_){}SP.ms.g.disconnect();SP.ms.to.forEach(clearTimeout);SP.ms=null}$('flash').hidden=true;$('oPlay').classList.remove('on')}
-$('oPlay').onclick=()=>{ctx();morseStop();const u=1.2/Math.max(5,Math.min(40,+$('oWpm').value||15)),o=ac.createOscillator(),g=ac.createGain(),t0=ac.currentTime+.1,v=10**($('gL').value/20)*2,fl=$('oFlash').checked,to=[];
-o.frequency.value=+$('oHz').value||700;g.gain.value=0;o.connect(g);g.connect(ac.destination);let t=0;const on=(d)=>{g.gain.setTargetAtTime(Math.min(.9,v),t0+t,.003);g.gain.setTargetAtTime(0,t0+t+d,.003);if(fl){to.push(setTimeout(()=>$('flash').hidden=false,(t+.1)*1000),setTimeout(()=>$('flash').hidden=true,(t+.1+d)*1000))}t+=d};
-toMorse($('oTx').value).split(' ').forEach((w,i,a)=>{if(w==='/'){t+=4*u;return}[...w].forEach((c,j)=>{on(c==='.'?u:3*u);t+=u});t+=2*u});
-o.start(t0);o.stop(t0+t+.1);SP.ms={o,g,to};$('oPlay').classList.add('on');o.onended=()=>{morseStop();st('Morse sent')};st('Sending Morse, '+t.toFixed(1)+' s')};
+async function torchOpen(){const st_=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}}}),tr=st_.getVideoTracks()[0],caps=tr.getCapabilities?tr.getCapabilities():{};if(!caps.torch){st_.getTracks().forEach(t=>t.stop());throw new Error('no torch')}
+return{st_,set:on=>tr.applyConstraints({advanced:[{torch:on}]}).catch(()=>{}),close(){tr.applyConstraints({advanced:[{torch:false}]}).catch(()=>{}).finally(()=>st_.getTracks().forEach(t=>t.stop()))}}}
+function morseStop(){if(SP.ms){const m=SP.ms;SP.ms=null;if(m.o){try{m.o.stop()}catch(_){}m.g.disconnect()}m.to.forEach(clearTimeout);if(m.torch)m.torch.close()}$('flash').hidden=true;$('flash').classList.remove('w');$('oPlay').classList.remove('on')}
+$('oPlay').onclick=async()=>{ctx();morseStop();const u=1.2/Math.max(5,Math.min(40,+$('oWpm').value||15)),snd=$('oSnd').checked,scr=$('oFlash').checked,tor=$('oTorch').checked;
+if(!snd&&!scr&&!tor){st('Select Sound, Screen flash or Torch');return}const code=toMorse($('oTx').value);if(!code){st('Type a message first');return}
+let torch=null;if(tor){try{torch=await torchOpen()}catch(e){dialog('Torch','<p>The torch is not available here.</p><p>1. Use the installed app in Chrome on Android.</p><p>2. Or use Screen flash.</p>');return}}
+const vis=scr||tor,els=[];let t=vis?2.2:0;if(vis)els.push([0,1.2,0]);
+code.split(' ').forEach(w=>{if(w==='/'){t+=4*u;return}[...w].forEach(c=>{const d=c==='.'?u:3*u;els.push([t,d,1]);t+=d+u});t+=2*u});
+const m=SP.ms={to:[],torch};if(snd){const o=ac.createOscillator(),g=ac.createGain(),t0=ac.currentTime+.1,v=Math.min(.9,10**($('gL').value/20)*2);o.frequency.value=+$('oHz').value||700;g.gain.value=0;o.connect(g);g.connect(ac.destination);
+els.filter(e=>e[2]).forEach(([s0,d])=>{g.gain.setTargetAtTime(v,t0+s0,.003);g.gain.setTargetAtTime(0,t0+s0+d,.003)});o.start(t0);o.stop(t0+t+.1);m.o=o;m.g=g}
+const setV=on=>{if(scr)$('flash').classList.toggle('w',on);if(torch)torch.set(on)};if(scr){$('flash').hidden=false;$('flash').classList.remove('w')}
+els.forEach(([s0,d])=>m.to.push(setTimeout(()=>setV(true),100+s0*1000),setTimeout(()=>setV(false),100+(s0+d)*1000)));
+m.to.push(setTimeout(()=>{morseStop();st('Morse sent')},100+t*1000+200));$('oPlay').classList.add('on');st('Sending Morse, '+t.toFixed(1)+' s')};
 $('oStop').onclick=morseStop;$('flash').onclick=morseStop;
 async function morseRx(){if(!await mic())return;morseRxStop();if(!live)await goLive();const bp=ac.createBiquadFilter();bp.type='bandpass';bp.Q.value=8;bp.frequency.value=$('oRxHz').value==='auto'?700:+$('oRxHz').value;src.connect(bp);
 const sr=ac.sampleRate,sub=Math.round(sr*.005),M=SP.mr={bp,floor:0,peak:-200,pend:0,on:false,dur:0,unit:80,code:'',off:0,sp:true,txt:$('oOut').textContent,auto:$('oRxHz').value==='auto'};
@@ -837,6 +857,29 @@ $('oRx').classList.add('on');st('Listening for Morse')}
 function morseRxStop(){const M=SP.mr;if(!M)return;M.p.disconnect();M.z.disconnect();try{src.disconnect(M.bp)}catch(_){}SP.mr=null;if(M.txt)spyLog('Morse decoded: '+M.txt.trim().slice(0,40),M.bp.frequency.value,0,'Morse');$('oRx').classList.remove('on');$('oLamp').className='lamp'}
 function morseAuto(db,binHz){const M=SP.mr,now=performance.now();if(!M||!M.auto||now-(M.ta||0)<400)return;M.ta=now;let mi=0,mx=-300;for(let i=Math.ceil(300/binHz);i<Math.floor(3000/binHz);i++)if(db[i]>mx){mx=db[i];mi=i}if(mx>-70&&Math.abs(M.bp.frequency.value-mi*binHz)>15)M.bp.frequency.setTargetAtTime(mi*binHz,ac.currentTime,.02)}
 $('oRx').onclick=morseRx;$('oRxStop').onclick=morseRxStop;$('oCopy').onclick=()=>copy($('oOut').textContent,'Morse text');$('oClr').onclick=()=>{$('oOut').textContent='';if(SP.mr)SP.mr.txt=''};
+
+
+/* 3b. light Morse decoder (camera) */
+function lightDec(out){const D={on:false,t0:0,unit:150,code:'',txt:'',sp:true,pend:0,pt:0,lo:255,hi:0,thr:0,ok:false};
+D.feed=(lum,t)=>{if(lum>D.hi)D.hi=lum;else D.hi-=(D.hi-lum)*.01;if(lum<D.lo)D.lo=lum;else D.lo+=(lum-D.lo)*.01;const c=D.hi-D.lo;D.ok=c>18;D.thr=(D.hi+D.lo)/2;const h=c*.12,want=D.ok&&(D.on?lum>D.thr-h:lum>D.thr+h);
+if(want!==D.on){if(!D.pend){D.pend=1;D.pt=t}else{const d=D.pt-D.t0;if(D.on&&!(d>Math.max(900,6*D.unit))&&d>=.25*D.unit){if(d<2*D.unit){D.code+='.';D.unit=.7*D.unit+.3*d}else{D.code+='-';D.unit=.7*D.unit+.3*d/3}D.unit=Math.max(40,Math.min(600,D.unit))}D.on=want;D.t0=D.pt;D.pend=0}}else D.pend=0;
+if(!D.on){const off=t-D.t0;if(off>1.6*D.unit&&D.code){D.txt+=RMOR[D.code]||'?';D.code='';D.sp=false;out(D)}if(off>4.5*D.unit&&!D.sp&&D.txt){D.txt+=' ';D.sp=true;out(D)}}};return D}
+const LR={cx:.5,cy:.5};
+function lRect(){const v=$('lVid'),W=v.clientWidth,H=v.clientHeight,vw=v.videoWidth||1,vh=v.videoHeight||1,sc=Math.min(W/vw,H/vh);return{W,H,vw,vh,sc,ox:(W-vw*sc)/2,oy:(H-vh*sc)/2}}
+function lRoi(){const r=lRect(),sz=+$('lBox').value*Math.min(r.vw,r.vh),x=LR.cx*r.vw-sz/2,y=LR.cy*r.vh-sz/2,b=$('lRoi');b.style.display='block';b.style.left=(r.ox+x*r.sc)+'px';b.style.top=(r.oy+y*r.sc)+'px';b.style.width=b.style.height=(sz*r.sc)+'px';return{x:Math.max(0,x),y:Math.max(0,y),sz}}
+async function lightOn(){lightOff();let s;try{s=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},frameRate:{ideal:60},width:{ideal:640}}})}catch(e){dialog('Camera','<p>The camera is not available ('+esc(e.name)+').</p><p>1. Allow the camera for this site.</p><p>2. In the Claude viewer the camera is blocked. Use the installed app.</p>');return}
+const v=$('lVid');v.srcObject=s;await v.play().catch(()=>{});const cv=document.createElement('canvas');cv.width=cv.height=24;const g=cv.getContext('2d',{willReadFrequently:true});
+const L=SP.lt={s,n:0,f0:performance.now(),fps:0,dec:lightDec(D=>{$('lOut').textContent=D.txt})};$('lMsg').textContent='';$('lOn').classList.add('on');
+const step=(now)=>{if(SP.lt!==L)return;if(v.videoWidth){const r=lRoi();g.drawImage(v,r.x,r.y,r.sz,r.sz,0,0,24,24);const d=g.getImageData(0,0,24,24).data;let sum=0;for(let i=0;i<d.length;i+=4)sum+=.299*d[i]+.587*d[i+1]+.114*d[i+2];const lum=sum/(d.length/4);
+const D=L.dec;D.feed(lum,now);L.n++;if(now-L.f0>1000){L.fps=Math.round(L.n*1000/(now-L.f0));L.n=0;L.f0=now}$('lMet').style.width=Math.min(100,lum/2.55)+'%';$('lLamp').className='lamp'+(D.on?' ok':'');
+$('lInfo').textContent=`${D.code||'·'}  ${Math.round(1200/D.unit)} WPM · light ${lum.toFixed(0)} (${D.lo.toFixed(0)}–${D.hi.toFixed(0)}) · ${L.fps} fps${D.ok?'':' · no contrast'}`}
+if(v.requestVideoFrameCallback)v.requestVideoFrameCallback(t=>step(t));else requestAnimationFrame(step)};
+if(v.requestVideoFrameCallback)v.requestVideoFrameCallback(t=>step(t));else requestAnimationFrame(step);st('Camera on: aim the red box at the light')}
+function lightOff(){const L=SP.lt;if(!L)return;SP.lt=null;L.s.getTracks().forEach(t=>t.stop());$('lVid').srcObject=null;$('lRoi').style.display='none';$('lMsg').textContent='Camera off';$('lOn').classList.remove('on');$('lLamp').className='lamp';
+if(L.dec.txt.trim())spyLog('Light Morse decoded: '+L.dec.txt.trim().slice(0,40),0,0,'Light')}
+$('lWrap').onclick=e=>{if(!SP.lt)return;const r=lRect(),b=e.currentTarget.getBoundingClientRect(),x=(e.clientX-b.left-r.ox)/r.sc,y=(e.clientY-b.top-r.oy)/r.sc;LR.cx=Math.max(0,Math.min(1,x/r.vw));LR.cy=Math.max(0,Math.min(1,y/r.vh));lRoi()};
+$('lOn').onclick=lightOn;$('lOff').onclick=()=>{lightOff();st('Camera off')};$('lBox').onchange=()=>{if(SP.lt)lRoi()};
+$('lCopy').onclick=()=>copy($('lOut').textContent,'Light Morse text');$('lClr').onclick=()=>{$('lOut').textContent='';if(SP.lt){SP.lt.dec.txt='';SP.lt.dec.code=''}};
 
 /* 4. sonar */
 let sonP=null;
@@ -915,14 +958,14 @@ $('wOn').onclick=async()=>{if(!await needLive())return;SP.whn={t:0,hist:[],lock:
 $('wOff').onclick=()=>{SP.whn=null;$('wOn').classList.remove('on');$('wLock').classList.remove('on');st('Whine detector off')};
 $('wLock').onclick=()=>{const Wd=SP.whn;if(!Wd)return;Wd.lock=Wd.lock?0:Wd.cf;Wd.hist=[];$('wLock').classList.toggle('on',!!Wd.lock);st(Wd.lock?'Locked on '+(Wd.lock/1000).toFixed(2)+' kHz':'Lock released')};
 $('wLog').onclick=()=>{const Wd=SP.whn;if(!Wd||!Wd.cf){st('Start the detector first');return}spyLog('Electronics whine',Wd.cf,Wd.hist[Wd.hist.length-1],'Whine');st('Source logged')};
-function spyStopAll(){msgStop();$('bOff').onclick();morseStop();morseRxStop();voiceOff();if(SP.whn)$('wOff').onclick()}
+function spyStopAll(){msgStop();lightOff();$('bOff').onclick();morseStop();morseRxStop();voiceOff();if(SP.whn)$('wOff').onclick()}
 
 /* demo signal so the tool opens mid-use */
 {const sr=44100,n=sr*3,x=new Float32Array(n),f0=110,res=f=>1/Math.sqrt((1-(f/420)**2)**2+(f/420/6)**2)+.8/Math.sqrt((1-(f/1150)**2)**2+(f/1150/8)**2)+.4/Math.sqrt((1-(f/2700)**2)**2+(f/2700/10)**2);let s=7;const rnd=()=>(s=(s*16807)%2147483647)/2147483647-.5;
 for(let h=1;h<=60;h++){const f=f0*h;if(f>sr/2)break;const a=.04*res(f)/h,w=2*Math.PI*f/sr;for(let i=0;i<n;i++)x[i]+=a*Math.sin(w*i+h)}for(let i=0;i<n;i++)x[i]+=.003*rnd()+.004*Math.sin(2*Math.PI*50*i/sr);
 fromBuffer(x,sr,'Demo signal').then(()=>{$('srcLine').textContent='Demo signal (sample): 110 Hz tone with resonances near 420 Hz, 1.15 kHz and 2.7 kHz, plus 50 Hz hum. Press Live, Rec 10 s or Open.';st('Ready')})}
 renderLog();
-if(!embedded&&'serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+if(!embedded&&'serviceWorker' in navigator){navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{});let rl=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(rl)return;rl=true;location.reload()})}
 }
 </script>
 </body>
