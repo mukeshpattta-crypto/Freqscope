@@ -81,7 +81,7 @@ legend{padding:0 4px}
 <button data-a="resethold">Reset peak hold</button>
 <button data-a="addlog">Add to log</button></div></div>
 <div class="mi"><button aria-expanded="false"><u>V</u>iew</button><div class="dd out">
-<button data-a="tab:spec">Spectrum</button><button data-a="tab:sg">Spectrogram</button><button data-a="tab:tun">Tuner</button>
+<button data-a="tab:spec">Spectrum</button><button data-a="tab:sg">Spectrogram</button><button data-a="tab:tun">Tuner</button><button data-a="tab:echo">Echo (play back pitch)</button><button data-a="tab:tap">Tap test (glass)</button>
 <button data-a="tab:gen">Generator</button><button data-a="tab:cmp">Compare A/B</button><button data-a="tab:log">Log</button><hr>
 <button data-a="logx">Log / linear frequency axis</button></div></div>
 <div class="mi"><button aria-expanded="false"><u>T</u>ools</button><div class="dd out">
@@ -135,6 +135,8 @@ td.n{text-align:right}
 <button class="tab out" role="tab" data-t="spec" aria-selected="true">Spectrum</button>
 <button class="tab out" role="tab" data-t="sg">Spectrogram</button>
 <button class="tab out" role="tab" data-t="tun">Tuner</button>
+<button class="tab out" role="tab" data-t="echo">Echo</button>
+<button class="tab out" role="tab" data-t="tap">Tap test</button>
 <button class="tab out" role="tab" data-t="gen">Generator</button>
 <button class="tab out" role="tab" data-t="cmp">Compare</button>
 <button class="tab out" role="tab" data-t="log">Log</button>
@@ -158,7 +160,7 @@ td.n{text-align:right}
 </div>
 </div>
 <fieldset><legend>Peaks (tap a row to mark it)</legend>
-<div class="tw in"><table><thead><tr><th>#</th><th>Freq Hz</th><th>Note</th><th>Level dB</th><th>Q</th><th>× f0</th><th>Type</th><th>λ/2 m</th></tr></thead><tbody id="tPk"></tbody></table></div></fieldset>
+<div class="tw in"><table><thead><tr><th>#</th><th>Freq Hz</th><th>Note</th><th>Level dB</th><th>Q</th><th>× f0</th><th>Type</th><th>λ/2 m</th><th>Play</th></tr></thead><tbody id="tPk"></tbody></table></div></fieldset>
 <fieldset><legend>Energy by band</legend><div class="bands" id="bands"></div></fieldset>
 </section>
 
@@ -190,6 +192,60 @@ td.n{text-align:right}
 <p class="hint">Green lamp = within ±5 cents. Reference A4 is set in Tools → Settings.</p>
 </section>
 
+<section id="t-echo" hidden>
+<div class="split">
+<div>
+<div class="rd" style="grid-template-columns:1fr 1fr">
+<div class="lcd in"><small>Heard</small><b class="y" id="eHeard">---</b></div>
+<div class="lcd in"><small>Playing</small><b id="ePlay">---</b></div>
+</div>
+<div class="row" style="margin-top:8px"><button id="eStart">&#9654;&#xFE0E; Start Echo</button><button id="eRe">Listen again</button><button id="eStop">&#9632;&#xFE0E; Stop</button></div>
+<p class="hint" id="eHint">Follow: the tone follows your voice in real time. Lock: sing or play a steady note for 0.4 s, the app holds that note as a drone.</p>
+<p class="hint"><b>CAUTION:</b> In Follow mode, use headphones. With the speaker, the mic can hear the tone and hold it.</p>
+</div>
+<fieldset style="margin:0"><legend>Echo settings</legend>
+<div class="fr"><label for="eMode">Mode</label><select id="eMode"><option value="follow">Follow (live)</option><option value="lock">Lock (drone)</option></select></div>
+<div class="fr"><label for="eWave">Sound</label><select id="eWave"><option>sine</option><option>triangle</option><option value="organ">organ</option><option>sawtooth</option><option>square</option></select></div>
+<div class="fr"><label for="eIvl">Harmony</label><select id="eIvl"><option value="uni">Unison</option><option value="oct">Octave</option><option value="fifth">Fifth</option><option value="fourth">Fourth</option><option value="maj3">Major 3rd</option><option value="min3">Minor 3rd</option><option value="power">Power chord</option><option value="major">Major chord</option><option value="minor">Minor chord</option></select></div>
+<div class="fr"><label for="eOct">Octave shift</label><select id="eOct"><option value="-2">-2</option><option value="-1">-1</option><option value="0" selected>0</option><option value="1">+1</option><option value="2">+2</option></select></div>
+<div class="fr"><label for="eSnap">Snap to note</label><input type="checkbox" id="eSnap" checked style="width:24px;height:24px"></div>
+<div class="fr"><label for="eGl">Glide <span id="eGlv">60 ms</span></label><input type="range" id="eGl" min="0" max="400" value="60"></div>
+<div class="fr"><label for="eL">Level <span id="eLv">-14 dB</span></label><input type="range" id="eL" min="-40" max="0" value="-14"></div>
+</fieldset>
+</div>
+<fieldset><legend>Melody capture (hum to MIDI)</legend>
+<p class="hint" style="margin:0 0 6px">Hum or play a melody. The app writes the notes. Save as MIDI and drag the file into FL Studio.</p>
+<div class="row"><button id="cStart">&#9679;&#xFE0E; Capture</button><button id="cStop">&#9632;&#xFE0E; Stop capture</button><button id="cPlay">&#9654;&#xFE0E; Play notes</button>
+<label>BPM <input type="number" id="cBpm" value="120" min="40" max="240" style="width:80px"></label>
+<label><input type="checkbox" id="cQ" checked style="width:20px;height:20px;vertical-align:middle"> Quantize 1/16</label></div>
+<div class="tw in" style="padding:6px 8px;min-height:44px;font-family:'Lucida Console','Courier New',monospace;font-size:14px" id="cNotes">No notes yet.</div>
+<div class="row"><button id="cCopy">Copy notes</button><button id="cMidi">Save MIDI (.mid)</button></div>
+</fieldset>
+</section>
+
+<section id="t-tap" hidden>
+<div class="row"><button id="kArm">&#9679;&#xFE0E; Arm (listen for taps)</button><button id="kDis">&#9632;&#xFE0E; Disarm</button><button id="kClr">Clear taps</button><span class="lcd in" style="padding:2px 8px"><b id="kN" style="font-size:18px">0 taps</b></span></div>
+<p class="hint" id="kHint" style="margin:2px 0 6px">1. Put the phone mic 5–20 cm from the glass. 2. Select Arm. 3. Tap the glass with a fingernail, pen or wooden stick. Tap 3–5 times, 2 s apart, at different points.</p>
+<div class="plot in" id="pTap" style="height:clamp(200px,34vh,340px)"><canvas id="cTap"></canvas></div>
+<p class="hint">Green = last tap. Grey = earlier taps. Red marks = confirmed modes.</p>
+<fieldset><legend>Glass modes (tap a row to select it)</legend>
+<div class="tw in"><table><thead><tr><th>#</th><th>Freq Hz</th><th>Note</th><th>Level dB</th><th>Ring T60 ms</th><th>Q</th><th>Seen</th></tr></thead><tbody id="kTb"><tr><td colspan="7">No taps yet.</td></tr></tbody></table></div>
+<p class="hint" id="kBest"></p></fieldset>
+<fieldset><legend>Drive the glass at a mode</legend>
+<div class="row"><label>Freq Hz <input type="number" id="dF" value="1000" step="0.1" min="20" max="20000" style="width:110px"></label>
+<label style="flex:1;min-width:200px">Fine tune <span id="dFtv">0.00 %</span><input type="range" id="dFt" min="-200" max="200" value="0"></label></div>
+<label class="row">Level <input type="range" id="dL" min="-40" max="0" value="-20" style="flex:1;width:auto"><span id="dLv" style="width:70px">-20 dBFS</span></label>
+<div class="row"><button id="dPlay">&#9654;&#xFE0E; Drive</button><button id="dStop">&#9632;&#xFE0E; Stop</button><button id="dSweep">Fine sweep ±2 % (20 s)</button></div>
+<p class="hint" id="dRes">Fine sweep: the app plays a slow sweep near the mode. The mic finds the frequency where the glass answers loudest, then the app sets that frequency.</p>
+</fieldset>
+<fieldset><legend>Safety and physics</legend>
+<p style="margin:0 0 6px"><b>WARNING:</b> Sound loud enough to crack glass (110–120 dB) causes permanent hearing damage in minutes. Wear ear protection rated for 30 dB or more.</p>
+<p style="margin:0 0 6px"><b>WARNING:</b> Breaking glass makes sharp pieces that fly. Wear safety glasses. Put the glass in a clear box or behind a screen. Keep people and pets away.</p>
+<p style="margin:0 0 6px"><b>CAUTION:</b> A continuous tone at full level can damage the phone speaker. Drive for 10 s or less at a time.</p>
+<p class="hint" style="margin:0"><b>NOTE:</b> A phone speaker cannot crack glass. It can make a thin glass ring at its mode, which shows the effect. A thin crystal wine glass is the usual target. It needs an amplifier and a horn driver 2–5 cm from the rim. Thick panels and window glass have low Q and are held by frames, so sound almost never cracks them.</p>
+</fieldset>
+</section>
+
 <section id="t-gen" hidden>
 <div class="row"><label>Waveform <select id="gWave"><option>sine</option><option>square</option><option>triangle</option><option>sawtooth</option><option value="white">white noise</option><option value="pink">pink noise</option></select></label>
 <label>Freq Hz <input type="number" id="gF" value="440" min="10" max="22000" step="0.1" style="width:110px"></label></div>
@@ -204,6 +260,9 @@ td.n{text-align:right}
 <button data-a="find">Find resonances</button>
 <p class="hint"><b>CAUTION:</b> Start at a low level. High levels at low frequencies can damage small speakers.</p>
 </fieldset>
+<fieldset><legend>Hearing range test</legend>
+<p class="hint" style="margin:0 0 6px">A tone rises from 8 kHz to 20 kHz. Tap the button when you cannot hear it. Use headphones: most phone speakers stop near 16 kHz. This is not a medical test.</p>
+<button id="hStart">Start hearing test</button></fieldset>
 </section>
 
 <section id="t-cmp" hidden>
@@ -378,11 +437,11 @@ $('cIns').innerHTML=(l.length?l:['No band changed by 3 dB or more.']).map(x=>'<l
 /* ---------- panels ---------- */
 function panels(){if(!R)return;const A=R.A,n=noteOf(R.f0);$('rF0').textContent=R.f0?fmtF(R.f0)+' Hz':'---';$('rNote').textContent=n?n.name+' '+(n.c>=0?'+':'')+n.c+'¢':'---';
 $('rPk').textContent=A.pk[0]?fmtF(A.pk[0].f)+' Hz':'---';$('rLvl').textContent=R.lvl>-150?R.lvl.toFixed(1):'---';$('rThd').textContent=A.thd!=null&&R.f0?A.thd.toFixed(1)+' %':'---';$('rCen').textContent=fmtF(A.cen)+' Hz';
-$('tPk').innerHTML=A.pk.length?A.pk.map((p,i)=>{const nn=noteOf(p.f);return`<tr data-i="${i}" style="${i===selPk?'background:#000080;color:#fff':''}"><td>${i+1}</td><td class="n">${p.f.toFixed(p.f<1000?1:0)}</td><td>${nn.name} ${nn.c>=0?'+':''}${nn.c}¢</td><td class="n">${p.db.toFixed(1)}</td><td class="n">${p.q.toFixed(1)}</td><td class="n">${R.f0?(p.f/R.f0).toFixed(2):'—'}</td><td class="ty-${p.cls}">${p.type}</td><td class="n">${p.f<1000?(343/(2*p.f)).toFixed(2):'—'}</td></tr>`}).join(''):'<tr><td colspan="8">No clear peaks found.</td></tr>';
+$('tPk').innerHTML=A.pk.length?A.pk.map((p,i)=>{const nn=noteOf(p.f);return`<tr data-i="${i}" style="${i===selPk?'background:#000080;color:#fff':''}"><td>${i+1}</td><td class="n">${p.f.toFixed(p.f<1000?1:0)}</td><td>${nn.name} ${nn.c>=0?'+':''}${nn.c}¢</td><td class="n">${p.db.toFixed(1)}</td><td class="n">${p.q.toFixed(1)}</td><td class="n">${R.f0?(p.f/R.f0).toFixed(2):'—'}</td><td class="ty-${p.cls}">${p.type}</td><td class="n">${p.f<1000?(343/(2*p.f)).toFixed(2):'—'}</td><td><button data-play="${p.f.toFixed(2)}" style="min-height:28px;padding:0 10px" aria-label="Play ${p.f.toFixed(0)} Hz">&#9654;&#xFE0E;</button></td></tr>`}).join(''):'<tr><td colspan="9">No clear peaks found.</td></tr>';
 $('bands').innerHTML=A.bands.map(b=>`<div class="bd"><span>${b.nm} <small>${b.a<1000?b.a:b.a/1000+'k'}–${b.b<1000?b.b:b.b/1000+'k'}</small></span><div class="prog in"><i style="width:${Math.min(100,b.pc).toFixed(1)}%"></i></div><span>${b.pc.toFixed(0)} %</span></div>`).join('');
 $('ins').innerHTML=findings(R,A).map(x=>'<li>'+x+'</li>').join('');
 $('st2').textContent=(R.sr/1000).toFixed(1)+' kHz · '+R.binHz.toFixed(2)+' Hz/bin'+(S.wA?' · A-wt':'');cmpTable()}
-function redraw(){if(tab==='spec')drawSpec();else if(tab==='sg')drawSg();else if(tab==='tun')drawTun();else if(tab==='cmp')drawCmp()}
+function redraw(){if(tab==='tap')drawTap();else if(tab==='spec')drawSpec();else if(tab==='sg')drawSg();else if(tab==='tun')drawTun();else if(tab==='cmp')drawCmp()}
 
 /* set result from a whole buffer */
 async function fromBuffer(x,sr,label){st('Analysing '+label+'…');await new Promise(r=>setTimeout(r,20));
@@ -404,8 +463,8 @@ function loop(t){if(!live)return;raf=requestAnimationFrame(loop);if(frozen)retur
 const raw=new Float32Array(an.frequencyBinCount);an.getFloatFrequencyData(raw);const binHz=ac.sampleRate/an.fftSize,db=prep(raw,binHz);
 if(!hold||hold.length!==db.length)hold=db.slice();else for(let i=0;i<db.length;i++)hold[i]=Math.max(db[i],hold[i]-(sweepCb?0:.3));
 if(tab==='sg')sgPush(db,binHz);
-if(t-lastA>60){lastA=t;const td=new Float32Array(an.fftSize);an.getFloatTimeDomainData(td);const b=td.subarray(td.length-4096);
-const r=yin(b,ac.sampleRate,Math.max(30,S.lo),Math.min(4000,S.hi));f0Hist.push(r&&r.q>.8?r.f:0);if(f0Hist.length>5)f0Hist.shift();
+if(t-lastA>(echo||cap?35:60)){lastA=t;const td=new Float32Array(an.fftSize);an.getFloatTimeDomainData(td);const b=td.subarray(td.length-4096);
+const r=yin(b,ac.sampleRate,Math.max(30,S.lo),Math.min(4000,S.hi)),fr=r&&r.q>.8?r.f:null;if(echo)echoTick(fr);if(cap)cap.fr.push([performance.now()-cap.t0,fr?12*Math.log2(fr/S.a4)+69:null]);f0Hist.push(fr||0);if(f0Hist.length>5)f0Hist.shift();
 const v=f0Hist.filter(x=>x).sort((a,b)=>a-b),f0=v.length>=3?v[v.length>>1]:null;let e=0,pk=0;for(let i=0;i<b.length;i++){e+=b[i]*b[i];pk=Math.max(pk,Math.abs(b[i]))}
 R={db,binHz,sr:ac.sampleRate,f0,lvl:10*Math.log10(e/b.length+1e-20)+S.cal,clip:pk>=.99,src:sweepCb?'Sweep':'Live',t:Date.now()};R.A=analyse(sweepCb?hold:db,binHz,f0);
 if(tab==='tun')updTun(f0);if(t-lastP>250){lastP=t;panels()}}else if(R)R.db=db;
@@ -445,7 +504,7 @@ const stamp=()=>{const d=new Date(),p=n=>String(n).padStart(2,'0');return`${d.ge
 
 /* ---------- dialogs ---------- */
 function dialog(title,html,btns=[['OK',null]]){$('dlgT').textContent=title;$('dlgB').innerHTML=html;$('dlgF').innerHTML='';btns.forEach(([t,fn])=>{const b=document.createElement('button');b.textContent=t;b.onclick=()=>{if(fn&&fn()===false)return;$('dlg').hidden=true};$('dlgF').append(b)});$('dlg').hidden=false;$('dlgF').lastChild.focus()}
-$('dlgX').onclick=()=>$('dlg').hidden=true;
+$('dlgX').onclick=()=>{$('dlg').hidden=true;hearStop()};
 function settings(){const o=(v,l,c)=>`<option value="${v}"${c?' selected':''}>${l}</option>`;
 dialog('Settings',`<div class="fr"><label for="sFft">FFT size</label><select id="sFft">${[4096,8192,16384,32768].map(v=>o(v,v+' points',S.fft==v)).join('')}</select></div>
 <div class="fr"><label for="sSm">Live smoothing</label><input type="number" id="sSm" min="0" max="0.95" step="0.05" value="${S.smooth}"></div>
@@ -464,24 +523,25 @@ function applyS(){if(an){an.fftSize=S.fft;an.smoothingTimeConstant=S.smooth}hold
 const HELP=`<p><b>Measure</b></p><p>1. Select <b>Live</b> to see the spectrum in real time.<br>2. Select <b>Rec 10 s</b> to record and analyse 10 seconds.<br>3. Select <b>Open…</b> to analyse an audio file (first ${DEF.fileSec} s).</p>
 <p><b>Read the result</b></p><p>Yellow line = fundamental (f0). Blue marks = harmonics. Red marks = resonances (not harmonics). Orange = mains hum. Q = sharpness of the peak. λ/2 = half wavelength (room size that can cause a mode).</p>
 <p><b>Find resonances</b></p><p>Generator → Find resonances. The speaker plays a sweep. The mic holds the loudest level per frequency.</p>
-<p><b>Compare</b></p><p>Store a result as A. Measure again. The Compare tab shows the difference.</p>
+<p><b>Echo</b></p><p>Echo tab → Start Echo. Sing a note. The app plays your pitch back (Follow) or holds it as a drone (Lock). Melody capture writes your notes as MIDI.</p><p><b>Tap test</b></p><p>Tap test tab → Arm. Tap the glass 3–5 times. The table shows each mode with its ring time and Q. Select a mode, then Drive or Fine sweep.</p><p><b>Compare</b></p><p>Store a result as A. Measure again. The Compare tab shows the difference.</p>
 <p><b>NOTE:</b> Phone mics are not calibrated. Levels are relative (dBFS) unless you set a calibration.</p>
 <p>Keys: L live, R record, S stop, Space freeze.</p>`;
 
 /* ---------- UI wiring ---------- */
-function showTab(t){tab=t;document.querySelectorAll('.tab').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t));['spec','sg','tun','gen','cmp','log'].forEach(x=>$('t-'+x).hidden=x!==t);if(t==='cmp')cmpTable();if(t==='log')renderLog();if(t==='tun'&&R)updTun(R.f0);requestAnimationFrame(redraw)}
-const ACT={live:goLive,rec:goRec,stop:()=>{genStop();sweepCb=null;stopMic();st('Stopped. Last result is kept.')},freeze:()=>{if(!live){st('Freeze works in Live mode');return}frozen=!frozen;tbState();st(frozen?'Frozen':'Live - listening')},
+function showTab(t){tab=t;document.querySelectorAll('.tab').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t));['spec','sg','tun','echo','tap','gen','cmp','log'].forEach(x=>$('t-'+x).hidden=x!==t);if(t==='cmp')cmpTable();if(t==='log')renderLog();if(t==='tun'&&R)updTun(R.f0);requestAnimationFrame(redraw)}
+const ACT={live:goLive,rec:goRec,stop:()=>{genStop();sweepCb=null;echoStop(true);disarmTap(true);driveStop();if(cap)capStop();stopMic();st('Stopped. Last result is kept.')},freeze:()=>{if(!live){st('Freeze works in Live mode');return}frozen=!frozen;tbState();st(frozen?'Frozen':'Live - listening')},
 open:()=>$('file').click(),find:findRes,resethold:()=>{hold=null;st('Peak hold reset')},addlog:()=>addLog(false),
 savewav:()=>{if(!R||!R.x){dialog('Save recording','<p>No recording in memory. Select Rec 10 s or open a file first.</p>');return}save(wav(R.x,R.sr),'FreqScope-'+stamp()+'.wav')},
 savecsv:()=>{if(!R)return;let s='freq_hz,db\n';for(let i=1;i<R.db.length;i++){const f=i*R.binHz;if(f<S.lo)continue;if(f>S.hi)break;s+=f.toFixed(2)+','+R.db[i].toFixed(2)+'\n'}save(new Blob([s],{type:'text/csv'}),'FreqScope-spectrum-'+stamp()+'.csv')},
 copy:()=>copy(resultsText(),'Results'),storeA:()=>{if(!R||!R.A){st('Nothing to store');return}refA={db:R.db.slice(),binHz:R.binHz,f0:R.f0,A:R.A,label:(R.src||'Live')+' '+new Date().toLocaleTimeString()};st('Stored as A');cmpTable();redraw()},
 clearA:()=>{refA=null;$('tCmp').innerHTML='';$('cIns').innerHTML='<li>Store a measurement as A, then measure again.</li>';redraw();st('A cleared')},
 logx:()=>{S.logx=!S.logx;saveS();sgInit();if(R&&R.x)sgFromBuffer(R.x,R.sr);redraw();st(S.logx?'Log frequency axis':'Linear frequency axis')},
-settings,help:()=>dialog('How to use FreqScope',HELP),about:()=>dialog('About FreqScope','<p><b>FreqScope 2.0</b></p><p>Frequency analyzer: FFT spectrum (Welch average), YIN pitch detection, peak Q, harmonic and hum classification, spectrogram, tuner, generator.</p><p>Works offline when installed.</p>')};
+settings,help:()=>dialog('How to use FreqScope',HELP),about:()=>dialog('About FreqScope','<p><b>FreqScope 2.2</b></p><p>Frequency analyzer: FFT spectrum (Welch average), YIN pitch detection, peak Q, harmonic and hum classification, spectrogram, tuner, generator.</p><p>Works offline when installed.</p>')};
 document.addEventListener('click',e=>{const m=e.target.closest('.mi>button');document.querySelectorAll('.mi').forEach(x=>{if(!m||x!==m.parentElement){x.classList.remove('open');x.firstElementChild.setAttribute('aria-expanded','false')}});
 if(m){const p=m.parentElement,o=!p.classList.contains('open');p.classList.toggle('open',o);m.setAttribute('aria-expanded',o);return}
 const a=e.target.closest('[data-a]');if(a){const k=a.dataset.a;if(k.startsWith('tab:'))showTab(k.slice(4));else ACT[k]&&ACT[k]()}
 const t=e.target.closest('.tab');if(t)showTab(t.dataset.t);
+const pl=e.target.closest('[data-play]');if(pl){beep(+pl.dataset.play);return}
 const r=e.target.closest('#tPk tr[data-i]');if(r){selPk=+r.dataset.i===selPk?-1:+r.dataset.i;panels();redraw()}
 const d=e.target.closest('[data-del]');if(d){LOG.splice(+d.dataset.del,1);saveLog();renderLog()}
 const pf=e.target.closest('[data-f]');if(pf){$('gF').value=pf.dataset.f;$('gFs').value=f2s(+pf.dataset.f);if(gen&&gen.s.frequency)gen.s.frequency.setTargetAtTime(+pf.dataset.f,ac.currentTime,.02)}});
@@ -499,7 +559,119 @@ $('gPlay').onclick=()=>genPlay(false);$('gStop').onclick=genStop;$('gSweep').onc
 $('lCopy').onclick=()=>copy(logCSV(),'Log CSV');$('lSave').onclick=()=>save(new Blob([logCSV()],{type:'text/csv'}),'FreqScope-log-'+stamp()+'.csv');
 $('lClear').onclick=()=>dialog('Clear log','<p>Delete all '+LOG.length+' log entries? You cannot undo this.</p>',[['Cancel',null],['Delete all',()=>{LOG=[];saveLog();renderLog();st('Log cleared')}]]);
 $('tInst').onchange=()=>{if(R)updTun(R.f0)};
-const ro=new ResizeObserver(()=>redraw());['pSpec','pSg','pCmp'].forEach(id=>ro.observe($(id)));ro.observe(document.querySelector('.gauge'));
+const ro=new ResizeObserver(()=>redraw());['pSpec','pSg','pCmp','pTap'].forEach(id=>ro.observe($(id)));ro.observe(document.querySelector('.gauge'));
+
+
+/* ---------- echo: play back the heard pitch ---------- */
+let echo=null,cap=null,capNotes=[],hear=null;
+const IVL={uni:[0],oct:[12],fifth:[7],fourth:[5],maj3:[4],min3:[3],power:[0,7,12],major:[0,4,7],minor:[0,3,7]};
+const m2f=m=>S.a4*2**((m-69)/12);
+function setWave(o){const w=$('eWave').value;if(w==='organ')o.setPeriodicWave(ac.createPeriodicWave(new Float32Array(7),new Float32Array([0,1,.6,.4,.25,.15,.1])));else o.type=w}
+function echoTarget(f){let m=12*Math.log2(f/S.a4)+69;if($('eSnap').checked)m=Math.round(m);m+=12*+$('eOct').value;return IVL[$('eIvl').value].map(s=>m2f(m+s))}
+async function echoStart(){if(!await mic())return;echoStop(true);const g=ac.createGain();g.gain.value=0;g.connect(ac.destination);
+const os=IVL[$('eIvl').value].map(()=>{const o=ac.createOscillator();setWave(o);o.connect(g);o.start();return o});
+echo={os,g,mode:$('eMode').value,buf:[],locked:null,last:0};live=true;frozen=false;lastA=0;cancelAnimationFrame(raf);raf=requestAnimationFrame(loop);tbState();$('eStart').classList.add('on');
+st(echo.mode==='follow'?'Echo: following your pitch':'Echo: sing or play a steady note…');$('ePlay').textContent='---'}
+function echoStop(silent){if(!echo)return;const e=echo;echo=null;e.g.gain.setTargetAtTime(0,ac.currentTime,.03);setTimeout(()=>{e.os.forEach(o=>{try{o.stop()}catch(_){}});e.g.disconnect()},250);$('eStart').classList.remove('on');$('ePlay').textContent='---';if(!silent)st('Echo stopped')}
+function echoPlay(f,jump){const fs=echoTarget(f),t=ac.currentTime,gl=+$('eGl').value/3000+.004,n=echo.os.length;
+echo.os.forEach((o,i)=>{if(jump)o.frequency.setValueAtTime(fs[i],t);else o.frequency.setTargetAtTime(fs[i],t,gl)});echo.g.gain.setTargetAtTime(10**($('eL').value/20)/Math.sqrt(n),t,.02);
+$('ePlay').textContent=fs.length>1?noteOf(fs[0]).name+' '+IVL[$('eIvl').value].length+'-note':fs[0].toFixed(1)+' Hz';$('eHint').textContent='Playing: '+fs.map(x=>x.toFixed(1)+' Hz ('+noteOf(x).name+')').join(' + ')}
+function echoTick(f){const now=performance.now();$('eHeard').textContent=f?f.toFixed(1)+' Hz':'---';
+if(echo.mode==='lock'){if(echo.locked)return;if(!f){echo.buf=[];return}echo.buf.push(f);if(echo.buf.length>=10){const k=echo.buf.slice(-10).sort((a,b)=>a-b);if(k[8]/k[1]<1.03){const lf=k[5];echo.locked=lf;echoPlay(lf,true);st('Locked: '+noteOf(lf).name+' ('+lf.toFixed(1)+' Hz). Tap "Listen again" for a new note.')}}return}
+if(f){echoPlay(f,now-echo.last>250);echo.last=now}else if(now-echo.last>220)echo.g.gain.setTargetAtTime(0,ac.currentTime,.04)}
+$('eStart').onclick=echoStart;$('eStop').onclick=()=>echoStop(false);
+$('eRe').onclick=()=>{if(!echo){echoStart();return}echo.locked=null;echo.buf=[];echo.g.gain.setTargetAtTime(0,ac.currentTime,.03);st(echo.mode==='lock'?'Listening… sing a steady note':'Echo: following your pitch')};
+['eMode','eIvl'].forEach(id=>$(id).onchange=()=>{if(echo)echoStart()});
+$('eWave').onchange=()=>{if(echo)echo.os.forEach(setWave)};
+$('eGl').oninput=()=>$('eGlv').textContent=$('eGl').value+' ms';$('eL').oninput=()=>{$('eLv').textContent=$('eL').value+' dB';if(echo&&(echo.locked||echo.mode==='follow'))echo.g.gain.setTargetAtTime(10**($('eL').value/20)/Math.sqrt(echo.os.length),ac.currentTime,.03)};
+
+/* melody capture → notes → MIDI */
+async function capStart(){if(!live)await goLive();if(!live)return;cap={t0:performance.now(),fr:[]};$('cStart').classList.add('on');$('cNotes').textContent='Capturing… hum a melody, then tap Stop capture.';st('Capturing melody')}
+function capStop(){if(!cap)return;const fr=cap.fr;cap=null;$('cStart').classList.remove('on');const out=[];let cur=null;
+for(const [t,m] of fr){const r=m==null?null:Math.round(m);if(cur&&r===cur.m){cur.end=t;continue}if(cur&&r==null&&t-cur.end<110)continue;if(cur&&cur.end-cur.start>=70)out.push(cur);cur=r==null?null:{m:r,start:t,end:t}}
+if(cur&&cur.end-cur.start>=70)out.push(cur);for(let i=0;i<out.length;i++){out[i].end+=40;if(out[i+1]&&out[i].end>out[i+1].start)out[i].end=out[i+1].start}
+const t0=out.length?out[0].start:0;capNotes=out.map(n=>({m:n.m,start:n.start-t0,end:n.end-t0}));renderNotes();st(capNotes.length+' notes captured')}
+const nn=m=>NOTES[(m%12+12)%12]+(Math.floor(m/12)-1);
+function qNotes(){const bpm=Math.max(40,Math.min(240,+$('cBpm').value||120)),q=60000/bpm/4;if(!$('cQ').checked)return capNotes;const o=[];for(const n of capNotes){const s=Math.round(n.start/q)*q,e=Math.max(s+q,Math.round(n.end/q)*q);const l=o[o.length-1];if(l&&s<l.end){if(l.m===n.m){l.end=Math.max(l.end,e);continue}if(s<=l.start)continue;l.end=s}o.push({m:n.m,start:s,end:e})}return o}
+function renderNotes(){const q=qNotes();$('cNotes').textContent=q.length?q.map(n=>nn(n.m)+' '+((n.end-n.start)/1000).toFixed(2)+'s').join('  ·  '):'No notes found. Hum louder and hold each note a little longer.'}
+$('cQ').onchange=$('cBpm').onchange=()=>{if(capNotes.length)renderNotes()};
+function midiFile(notes,bpm){const tpq=480,msPerTick=60000/bpm/tpq,ev=[];for(const n of notes){ev.push([Math.round(n.start/msPerTick),0x90,n.m,100]);ev.push([Math.round(n.end/msPerTick),0x80,n.m,0])}ev.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
+const vl=v=>{const b=[v&127];while(v>>=7)b.unshift((v&127)|128);return b},us=Math.round(60e6/bpm),d=[0,0xFF,0x51,3,(us>>16)&255,(us>>8)&255,us&255];let last=0;for(const [tk,s,m,v] of ev){d.push(...vl(tk-last),s,m,v);last=tk}d.push(0,0xFF,0x2F,0);
+const h=[0x4D,0x54,0x68,0x64,0,0,0,6,0,0,0,1,tpq>>8,tpq&255,0x4D,0x54,0x72,0x6B,(d.length>>>24)&255,(d.length>>16)&255,(d.length>>8)&255,d.length&255];return new Uint8Array([...h,...d])}
+$('cStart').onclick=capStart;$('cStop').onclick=capStop;
+$('cCopy').onclick=()=>{const q=qNotes();if(!q.length){st('No notes');return}copy(q.map(n=>nn(n.m)+' '+((n.end-n.start)/1000).toFixed(2)).join('\n'),'Notes')};
+$('cMidi').onclick=()=>{const q=qNotes();if(!q.length){dialog('Save MIDI','<p>No notes yet. Tap Capture, hum a melody, then tap Stop capture.</p>');return}save(new Blob([midiFile(q,+$('cBpm').value||120)],{type:'audio/midi'}),'FreqScope-melody-'+stamp()+'.mid')};
+$('cPlay').onclick=()=>{const q=qNotes();if(!q.length)return;ctx();const g=ac.createGain();g.gain.value=0;g.connect(ac.destination);const o=ac.createOscillator();o.type='triangle';o.connect(g);const t=ac.currentTime+.05;
+for(const n of q){o.frequency.setValueAtTime(m2f(n.m),t+n.start/1000);g.gain.setTargetAtTime(.25,t+n.start/1000,.01);g.gain.setTargetAtTime(0,t+n.end/1000-.03,.015)}o.start(t);o.stop(t+q[q.length-1].end/1000+.2);st('Playing '+q.length+' notes')};
+
+/* play one frequency (peak rows) */
+function beep(f){ctx();const g=ac.createGain(),o=ac.createOscillator(),t=ac.currentTime,v=10**($('gL').value/20);o.frequency.value=f;o.connect(g);g.connect(ac.destination);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.03);g.gain.setValueAtTime(v,t+1.4);g.gain.linearRampToValueAtTime(0,t+1.5);o.start(t);o.stop(t+1.55);st('Playing '+f.toFixed(1)+' Hz ('+noteOf(f).name+')')}
+
+/* hearing range test */
+function hearStop(){if(!hear)return;clearInterval(hear.iv);try{hear.o.stop()}catch(e){}hear.g.disconnect();const f=hear.f();hear=null;return f}
+$('hStart').onclick=()=>{ctx();genStop();const g=ac.createGain(),o=ac.createOscillator(),t=ac.currentTime,D=45;g.gain.value=10**($('gL').value/20);o.frequency.setValueAtTime(8000,t);o.frequency.exponentialRampToValueAtTime(20000,t+D);o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+D);
+hear={o,g,f:()=>8000*Math.pow(2.5,Math.min(1,(ac.currentTime-t)/D))};
+dialog('Hearing range test','<p>Listen to the tone.</p><div class="lcd in"><small>Now playing</small><b class="y" id="hF">8000 Hz</b></div><p>Tap the button when you cannot hear it.</p>',[['I cannot hear it now',()=>{const f=hearStop();setTimeout(()=>dialog('Hearing test result',`<div class="lcd in"><small>Your upper limit (this device)</small><b class="y">${Math.round(f)} Hz</b></div><p>Typical: under 25 years 17–19 kHz, 25–50 years 14–17 kHz, over 50 years 10–14 kHz.</p><p><b>NOTE:</b> The speaker or headphones can stop before your ears do. This is not a medical test.</p>`),0)}]]);
+hear.iv=setInterval(()=>{if(!hear)return;const f=hear.f();if($('hF'))$('hF').textContent=Math.round(f)+' Hz';if(f>=19990){hearStop();setTimeout(()=>dialog('Hearing test result','<p>You heard the full range up to 20 kHz on this device.</p>'),0)}},100)};
+
+
+/* ---------- tap test ---------- */
+let tapArm=null,taps=[],tapSel=-1,drv=null;
+const nextPow2=n=>2**Math.ceil(Math.log2(n));
+async function armTap(){if(!await mic())return;disarmTap(true);const sr=ac.sampleRate,ring=new Float32Array(sr*3);
+const pr=ac.createScriptProcessor(4096,1,1),z=ac.createGain();z.gain.value=0;src.connect(pr);pr.connect(z);z.connect(ac.destination);
+tapArm={pr,z,ring,w:0,total:0,floor:-70,cool:0,pend:0,onset:0,sr};
+pr.onaudioprocess=e=>{const A=tapArm;if(!A)return;const d=e.inputBuffer.getChannelData(0),n=d.length;let pk=0,e2=0,pi=0;
+for(let i=0;i<n;i++){A.ring[(A.w+i)%A.ring.length]=d[i];const a=Math.abs(d[i]);e2+=d[i]*d[i];if(a>pk){pk=a;pi=i}}
+const lv=10*Math.log10(e2/n+1e-20);const start=A.total;A.w=(A.w+n)%A.ring.length;A.total+=n;
+if(A.pend>0){A.pend-=n;if(A.pend<=0)grabTap();return}
+if(drv)return;if(A.cool>0){A.cool-=n;return}
+if(lv>A.floor+18&&lv>-50){let k=0;for(;k<n;k++)if(Math.abs(d[k])>pk*.3)break;A.onset=start+k;A.pend=Math.round(A.sr*1.3);A.cool=Math.round(A.sr*.6);st('Tap heard… analysing')}
+else A.floor=A.floor*.95+lv*.05};
+$('kArm').classList.add('on');live=true;frozen=false;lastA=0;cancelAnimationFrame(raf);raf=requestAnimationFrame(loop);tbState();st('Armed: tap the glass')}
+function disarmTap(silent){if(!tapArm)return;tapArm.pr.disconnect();tapArm.z.disconnect();tapArm=null;$('kArm').classList.remove('on');if(!silent)st('Tap test disarmed')}
+function grabTap(){const A=tapArm,sr=A.sr,len=Math.round(sr*1.35),x=new Float32Array(len),o0=A.onset-Math.round(sr*.03);
+for(let i=0;i<len;i++){const gi=o0+i;if(gi<A.total-A.ring.length||gi>=A.total){x[i]=0;continue}x[i]=A.ring[((gi%A.ring.length)+A.ring.length)%A.ring.length]}
+const t=analyseTap(x,sr);if(!t){st('Tap too weak. Tap harder or move the mic closer.');return}taps.push(t);if(taps.length>12)taps.shift();renderTaps();st('Tap '+taps.length+' analysed')}
+function analyseTap(x,sr){let p=0,pk=0;for(let i=0;i<x.length;i++){const a=Math.abs(x[i]);if(a>pk){pk=a;p=i}}if(pk<.01)return null;
+const off=p+Math.round(sr*.003),L=Math.min(x.length-off,Math.round(sr*1.2)),N=Math.max(32768,nextPow2(L)),re=new Float64Array(N),im=new Float64Array(N);
+for(let i=0;i<L;i++){const fade=i>L*.85?.5+.5*Math.cos(Math.PI*(i-L*.85)/(L*.15)):1;re[i]=x[off+i]*fade}fft(re,im);
+const db=new Float32Array(N/2);for(let k=0;k<N/2;k++)db[k]=20*Math.log10(2*Math.hypot(re[k],im[k])/L+1e-12)+S.cal;const binHz=sr/N;
+const keep=S.npk;S.npk=8;const A=analyse(db,binHz,null);S.npk=keep;
+const M=2048,hop=256,{h}=hann(M),frames=[];const r2=new Float64Array(M),i2=new Float64Array(M);
+for(let o=off;o+M<=off+L;o+=hop){for(let i=0;i<M;i++){r2[i]=x[o+i]*h[i];i2[i]=0}fft(r2,i2);frames.push(Float32Array.from({length:M/2},(_,k)=>20*Math.log10(Math.hypot(r2[k],i2[k])+1e-12)))}
+const modes=A.pk.map(m=>{const k=Math.round(m.f/(sr/M));const tr=frames.map(F=>Math.max(F[k-1]||-240,F[k],F[k+1]||-240));let i0=0;for(let i=1;i<Math.min(6,tr.length);i++)if(tr[i]>tr[i0])i0=i;
+const tail=Math.min(...tr.slice(-8));let i1=i0;while(i1+1<tr.length&&tr[i1+1]>tr[i0]-35&&tr[i1+1]>tail+6)i1++;
+let t60=null;if(i1-i0>=4){let sx=0,sy=0,sxx=0,sxy=0,n=i1-i0+1;for(let i=i0;i<=i1;i++){const t=(i-i0)*hop/sr;sx+=t;sy+=tr[i];sxx+=t*t;sxy+=t*tr[i]}const sl=(n*sxy-sx*sy)/(n*sxx-sx*sx);if(sl<-1)t60=60/-sl}
+return{f:m.f,db:m.db,t60,q:t60?Math.PI*m.f*t60/6.91:null}});
+return{db,binHz,modes,clip:pk>=.99,t:Date.now()}}
+function clusters(){const all=[];taps.forEach((t,ti)=>t.modes.forEach(m=>all.push({...m,ti})));all.sort((a,b)=>a.f-b.f);const cl=[];
+for(const m of all){const c=cl.find(c=>Math.abs(c.f/c.n-m.f)/m.f<.012&&!c.ts.has(m.ti));if(c){c.f+=m.f;c.n++;c.db+=m.db;c.ts.add(m.ti);if(m.t60){c.t60+=m.t60;c.nt++}}else cl.push({f:m.f,n:1,db:m.db,t60:m.t60||0,nt:m.t60?1:0,ts:new Set([m.ti])})}
+return cl.map(c=>({f:c.f/c.n,db:c.db/c.n,t60:c.nt?c.t60/c.nt:null,seen:c.n})).map(c=>({...c,q:c.t60?Math.PI*c.f*c.t60/6.91:null})).sort((a,b)=>(b.seen-a.seen)||(b.db-a.db)).slice(0,10)}
+function renderTaps(){$('kN').textContent=taps.length+' tap'+(taps.length===1?'':'s');const C=clusters(),need=Math.min(2,taps.length);
+$('kTb').innerHTML=C.length?C.map((c,i)=>{const n=noteOf(c.f);return`<tr data-k="${i}" style="${i===tapSel?'background:#000080;color:#fff':''}${c.seen<need?';color:#777':''}"><td>${i+1}</td><td class="n">${c.f.toFixed(1)}</td><td>${n.name} ${n.c>=0?'+':''}${n.c}¢</td><td class="n">${c.db.toFixed(1)}</td><td class="n">${c.t60?(c.t60*1000).toFixed(0):'—'}</td><td class="n">${c.q?c.q.toFixed(0):'—'}</td><td class="n">${c.seen}/${taps.length}</td></tr>`}).join(''):'<tr><td colspan="7">No clear modes. Tap harder, or tap a thinner part.</td></tr>';
+const conf=C.filter(c=>c.seen>=need&&c.q);const best=conf.sort((a,b)=>(b.q*10**(b.db/40))-(a.q*10**(a.db/40)))[0];
+$('kBest').innerHTML=best?`Best target: <b>${best.f.toFixed(1)} Hz</b> (${noteOf(best.f).name}), Q ${best.q.toFixed(0)}, rings ${(best.t60*1000).toFixed(0)} ms. ${best.q>500?'High Q: the glass rings long. A tone at this exact frequency builds up strongly.':best.q>150?'Medium Q: the glass rings a little.':'Low Q: the glass is damped. Sound will not build up much.'}`+(taps.length<3?' Tap 2–3 more times to confirm.':''):'';
+if(best&&tapSel<0)setDrive(best.f);if(taps.some(t=>t.clip))$('kBest').innerHTML+=' <b>CAUTION:</b> One tap clipped. Tap softer or move the mic back.';tapC=C;drawTap()}
+let tapC=[];
+function drawTap(){const cv=$('cTap'),{g,W,H}=fit(cv);g.clearRect(0,0,W,H);const {Y,F}=grid(g,W,H,SM,-120+S.cal,0+S.cal,20,'dB');if(!taps.length)return;
+g.save();g.beginPath();g.rect(SM.L,SM.T,W-SM.L-SM.R,H-SM.T-SM.B);g.clip();taps.slice(0,-1).forEach(t=>trace(g,t.db,t.binHz,F,Y,'#555',1,SM,W));const L=taps[taps.length-1];trace(g,L.db,L.binHz,F,Y,'#3f3',1.4,SM,W);g.restore();
+g.font='bold 11px Tahoma,sans-serif';g.textAlign='center';tapC.forEach((c,i)=>{if(c.f<S.lo||c.f>S.hi)return;const x=F.x(c.f),y=Math.max(SM.T+12,Y(c.db)-3);g.fillStyle=i===tapSel?'#fff':c.seen>=Math.min(2,taps.length)?'#f33':'#777';g.beginPath();g.moveTo(x,y);g.lineTo(x-4,y-7);g.lineTo(x+4,y-7);g.closePath();g.fill();g.fillText(i+1,x,y-9)})}
+function setDrive(f){$('dF').value=f.toFixed(1);$('dFt').value=0;$('dFtv').textContent='0.00 %';updDrive()}
+const driveF=()=>(+$('dF').value||1000)*(1+$('dFt').value/10000);
+function updDrive(){if(drv&&!drv.sw)drv.o.frequency.setTargetAtTime(driveF(),ac.currentTime,.01);$('dFtv').textContent=($('dFt').value/100).toFixed(2)+' % → '+driveF().toFixed(1)+' Hz'}
+function driveStart(){ctx();driveStop();const g=ac.createGain(),o=ac.createOscillator();o.frequency.value=driveF();g.gain.value=0;g.gain.setTargetAtTime(10**($('dL').value/20),ac.currentTime,.05);o.connect(g);g.connect(ac.destination);o.start();drv={o,g,t0:performance.now()};$('dPlay').classList.add('on');st('Driving '+driveF().toFixed(1)+' Hz');
+drv.iv=setInterval(()=>{if(drv&&!drv.sw&&performance.now()-drv.t0>10000){driveStop();st('Drive stopped after 10 s to protect the speaker')}},500)}
+function driveStop(){if(!drv)return;clearInterval(drv.iv);clearInterval(drv.mi);const d=drv;drv=null;d.g.gain.setTargetAtTime(0,ac.currentTime,.03);setTimeout(()=>{try{d.o.stop()}catch(e){}d.g.disconnect()},200);$('dPlay').classList.remove('on');$('dSweep').classList.remove('on')}
+async function driveSweep(){if(!await mic())return;live=true;cancelAnimationFrame(raf);raf=requestAnimationFrame(loop);tbState();driveStart();const c=driveF(),a=c*.98,b=c*1.02,D=20,t=ac.currentTime;
+drv.sw=1;drv.o.frequency.setValueAtTime(a,t);drv.o.frequency.linearRampToValueAtTime(b,t+D);$('dSweep').classList.add('on');const pts=[],buf=new Float32Array(an.frequencyBinCount);
+drv.mi=setInterval(()=>{if(!drv)return;const el=ac.currentTime-t;if(el>=D){driveStop();if(!pts.length)return;const best=pts.reduce((m,p)=>p[1]>m[1]?p:m);$('dF').value=best[0].toFixed(1);$('dFt').value=0;updDrive();
+$('dRes').innerHTML=`Fine sweep done. Loudest response at <b>${best[0].toFixed(1)} Hz</b> (${(best[1]-[...pts.map(p=>p[1])].sort((x,y)=>x-y)[pts.length>>1]).toFixed(1)} dB above the average). The drive frequency is now set to it.`;st('Fine sweep done');return}
+const f=a+(b-a)*el/D;an.getFloatFrequencyData(buf);const k=Math.round(f/(ac.sampleRate/an.fftSize));pts.push([f,Math.max(buf[k-1],buf[k],buf[k+1])]);$('dRes').textContent='Sweeping '+f.toFixed(1)+' Hz… keep quiet.'},50)}
+$('kArm').onclick=armTap;$('kDis').onclick=()=>disarmTap(false);$('kClr').onclick=()=>{taps=[];tapSel=-1;tapC=[];renderTaps();$('kTb').innerHTML='<tr><td colspan="7">No taps yet.</td></tr>';$('kBest').textContent='';st('Taps cleared')};
+$('kTb').onclick=e=>{const r=e.target.closest('tr[data-k]');if(!r)return;tapSel=+r.dataset.k;setDrive(tapC[tapSel].f);renderTaps()};
+$('dF').onchange=updDrive;$('dFt').oninput=updDrive;$('dL').oninput=()=>{$('dLv').textContent=$('dL').value+' dBFS';if(drv)drv.g.gain.setTargetAtTime(10**($('dL').value/20),ac.currentTime,.03)};
+$('dPlay').onclick=driveStart;$('dStop').onclick=()=>{driveStop();st('Drive stopped')};$('dSweep').onclick=driveSweep;
 
 /* demo signal so the tool opens mid-use */
 {const sr=44100,n=sr*3,x=new Float32Array(n),f0=110,res=f=>1/Math.sqrt((1-(f/420)**2)**2+(f/420/6)**2)+.8/Math.sqrt((1-(f/1150)**2)**2+(f/1150/8)**2)+.4/Math.sqrt((1-(f/2700)**2)**2+(f/2700/10)**2);let s=7;const rnd=()=>(s=(s*16807)%2147483647)/2147483647-.5;
