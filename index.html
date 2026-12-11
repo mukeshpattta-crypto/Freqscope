@@ -81,7 +81,7 @@ legend{padding:0 4px}
 <button data-a="resethold">Reset peak hold</button>
 <button data-a="addlog">Add to log</button></div></div>
 <div class="mi"><button aria-expanded="false"><u>V</u>iew</button><div class="dd out">
-<button data-a="tab:spec">Spectrum</button><button data-a="tab:sg">Spectrogram</button><button data-a="tab:tun">Tuner</button><button data-a="tab:echo">Echo (play back pitch)</button><button data-a="tab:tap">Tap test (glass)</button>
+<button data-a="tab:spec">Spectrum</button><button data-a="tab:sg">Spectrogram</button><button data-a="tab:tun">Tuner</button><button data-a="tab:echo">Echo (play back pitch)</button><button data-a="tab:tap">Tap test (glass)</button><button data-a="tab:spy">Spy tools</button>
 <button data-a="tab:gen">Generator</button><button data-a="tab:cmp">Compare A/B</button><button data-a="tab:log">Log</button><hr>
 <button data-a="logx">Log / linear frequency axis</button></div></div>
 <div class="mi"><button aria-expanded="false"><u>T</u>ools</button><div class="dd out">
@@ -137,6 +137,7 @@ td.n{text-align:right}
 <button class="tab out" role="tab" data-t="tun">Tuner</button>
 <button class="tab out" role="tab" data-t="echo">Echo</button>
 <button class="tab out" role="tab" data-t="tap">Tap test</button>
+<button class="tab out" role="tab" data-t="spy">Spy</button>
 <button class="tab out" role="tab" data-t="gen">Generator</button>
 <button class="tab out" role="tab" data-t="cmp">Compare</button>
 <button class="tab out" role="tab" data-t="log">Log</button>
@@ -246,6 +247,95 @@ td.n{text-align:right}
 </fieldset>
 </section>
 
+<section id="t-spy" hidden>
+<style>
+#spyNav button{min-height:34px;padding:2px 10px}
+.spp{margin-top:4px}
+.meter{height:30px;padding:2px;background:#fff}.meter i{display:block;height:100%;width:0;background:repeating-linear-gradient(90deg,#c00 0 10px,transparent 10px 12px)}
+textarea{width:100%;min-height:70px;font:16px Tahoma,sans-serif;background:#fff;border:2px solid;border-color:var(--sh) var(--hi) var(--hi) var(--sh);box-shadow:inset 1px 1px var(--dk);padding:4px}
+.mono{font-family:"Lucida Console","Courier New",monospace}
+#flash{position:fixed;inset:0;background:#fff;z-index:70}
+</style>
+<div class="row" id="spyNav" role="tablist" aria-label="Spy tools">
+<button data-sp="msg" class="on">Messenger</button><button data-sp="bcn">Beacons</button><button data-sp="mor">Morse</button><button data-sp="son">Sonar</button><button data-sp="voc">Voice</button><button data-sp="stg">Hidden msg</button><button data-sp="whn">Whine</button>
+</div>
+
+<div class="spp" id="sp-msg">
+<fieldset><legend>Ultrasonic messenger</legend>
+<div class="row"><label>Band <select id="mBand"><option value="u">Ultrasonic 17.6–19.6 kHz (silent)</option><option value="a">Audible 0.9–2.7 kHz (all phones)</option></select></label>
+<label>Level <input type="range" id="mL" min="-30" max="0" value="-6" style="width:120px"></label></div>
+<textarea id="mTx" maxlength="200" placeholder="Secret message (max 200 characters)">Meet at the north gate at 9.</textarea>
+<div class="row"><button id="mSend">&#9654;&#xFE0E; Send</button><span class="hint" id="mTxInfo"></span></div>
+<div class="row"><button id="mRx">&#9679;&#xFE0E; Receive</button><button id="mRxStop">&#9632;&#xFE0E; Stop receiving</button><span class="lcd in" style="padding:2px 8px"><b id="mState" style="font-size:16px">IDLE</b></span></div>
+<div class="tw in mono" id="mOut" style="padding:6px 8px;min-height:60px;max-height:200px">No messages.</div>
+<p class="hint">1. Both phones use the same band. 2. Receiver: select Receive. 3. Sender: select Send, 10–100 cm away. If ultrasonic fails, the speaker or mic cannot do above 18 kHz: use Audible.</p>
+</fieldset></div>
+
+<div class="spp" id="sp-bcn" hidden>
+<fieldset><legend>Tracking beacon detector (17.5–22 kHz)</legend>
+<div class="row"><button id="bOn">&#9679;&#xFE0E; Start scan</button><button id="bOff">&#9632;&#xFE0E; Stop scan</button><span class="lamp" id="bLamp"></span><span id="bNow" class="mono">---</span></div>
+<div class="meter in"><i id="bMet"></i></div>
+<div class="tw in" style="margin-top:6px"><table><thead><tr><th>Time</th><th>Freq Hz</th><th>Above noise</th><th>Duration</th></tr></thead><tbody id="bTb"><tr><td colspan="4">No beacons found.</td></tr></tbody></table></div>
+<p class="hint">Some apps, TV adverts and shops send near-ultrasonic tones that other apps hear to track you. A red lamp means a steady tone above 17.5 kHz. Each detection goes to the Log tab.</p>
+</fieldset></div>
+
+<div class="spp" id="sp-mor" hidden>
+<fieldset><legend>Morse sender</legend>
+<input type="text" id="oTx" value="SOS AGENT 47" style="width:100%" aria-label="Morse text">
+<div class="mono" id="oCode" style="margin:6px 0;word-break:break-all"></div>
+<div class="row"><label>Speed <input type="number" id="oWpm" value="15" min="5" max="40" style="width:70px"> WPM</label><label>Tone <input type="number" id="oHz" value="700" min="300" max="3000" style="width:80px"> Hz</label>
+<label><input type="checkbox" id="oFlash" style="width:20px;height:20px;vertical-align:middle"> Flash screen</label></div>
+<div class="row"><button id="oPlay">&#9654;&#xFE0E; Send Morse</button><button id="oStop">&#9632;&#xFE0E; Stop</button></div>
+</fieldset>
+<fieldset><legend>Morse decoder</legend>
+<div class="row"><button id="oRx">&#9679;&#xFE0E; Listen</button><button id="oRxStop">&#9632;&#xFE0E; Stop</button><label>Tone <select id="oRxHz"><option value="auto">Auto</option><option>500</option><option>600</option><option>700</option><option>800</option><option>1000</option></select></label>
+<span class="lamp" id="oLamp"></span><span class="mono" id="oInfo">---</span></div>
+<div class="tw in mono" id="oOut" style="padding:6px 8px;min-height:60px;font-size:18px"></div>
+<div class="row"><button id="oCopy">Copy text</button><button id="oClr">Clear</button></div>
+<p class="hint">Works with a beep or a whistle. Hold the mic near the sound. Speed adapts automatically (5–30 WPM).</p>
+</fieldset></div>
+
+<div class="spp" id="sp-son" hidden>
+<fieldset><legend>Sonar rangefinder</legend>
+<div class="row"><button id="sPing">&#9654;&#xFE0E; Ping (5 pulses)</button><label>Air temp <input type="number" id="sT" value="28" min="-10" max="50" style="width:70px"> °C</label><label>Max range <select id="sMax"><option>5</option><option selected>10</option><option>15</option></select> m</label></div>
+<div class="lcd in" style="margin:6px 0"><small>Nearest strong echo</small><b class="y" id="sD">--- m</b></div>
+<div class="plot in" id="pSon" style="height:clamp(170px,26vh,260px)"><canvas id="cSon"></canvas></div>
+<div id="sList" class="hint"></div>
+<p class="hint">1. Point the phone bottom (speaker and mic) at a flat wall. 2. Hold still. 3. Select Ping. Best range 0.7–8 m in a quiet room. Soft objects give weak echoes.</p>
+</fieldset></div>
+
+<div class="spp" id="sp-voc" hidden>
+<fieldset><legend>Voice disguise</legend>
+<div class="row" id="vPre"><button data-v="deep">Deep agent</button><button data-v="giant">Giant</button><button data-v="chip">Chipmunk</button><button data-v="robot">Robot</button><button data-v="radio">Radio</button><button data-v="alien">Alien</button></div>
+<div class="fr"><label for="vSt">Pitch <span id="vStv">-5 st</span></label><input type="range" id="vSt" min="-12" max="12" value="-5"></div>
+<div class="fr"><label for="vRing">Robot <span id="vRingv">0 Hz</span></label><input type="range" id="vRing" min="0" max="200" value="0"></div>
+<div class="fr"><label for="vRad">Radio filter</label><input type="checkbox" id="vRad" style="width:24px;height:24px"></div>
+<div class="fr"><label for="vVol">Volume <span id="vVolv">0 dB</span></label><input type="range" id="vVol" min="-20" max="12" value="0"></div>
+<div class="row"><button id="vOn">&#9654;&#xFE0E; Start</button><button id="vOff">&#9632;&#xFE0E; Stop</button><button id="vRec">&#9679;&#xFE0E; Record</button><button id="vSave">Save WAV</button><span class="hint" id="vInfo"></span></div>
+<p class="hint"><b>CAUTION:</b> Use headphones. With the speaker, the sound goes back into the mic and makes loud feedback.</p>
+</fieldset></div>
+
+<div class="spp" id="sp-stg" hidden>
+<fieldset><legend>Hidden message in audio</legend>
+<textarea id="gTx" placeholder="Message to hide">The package is under the third bench.</textarea>
+<div class="row"><label>Password <input type="text" id="gPw" placeholder="optional" style="width:160px" autocomplete="off"></label></div>
+<div class="row"><button id="gHideRec">Hide in last recording</button><button id="gHideFile">Hide in audio file…</button><button id="gRead">Read hidden message…</button></div>
+<div class="tw in mono" id="gOut" style="padding:6px 8px;min-height:44px">---</div>
+<p class="hint">The message goes into the lowest bit of the audio samples. The file sounds the same. Send the WAV as a document: WhatsApp audio, MP3 or any re-encoding removes the message. The password is a simple lock, not strong encryption.</p>
+<input type="file" id="gF1" accept="audio/*,.wav" hidden><input type="file" id="gF2" accept=".wav,audio/wav" hidden>
+</fieldset></div>
+
+<div class="spp" id="sp-whn" hidden>
+<fieldset><legend>Electronics whine detector</legend>
+<div class="row"><button id="wOn">&#9679;&#xFE0E; Start</button><button id="wOff">&#9632;&#xFE0E; Stop</button><label>Band <select id="wBand"><option value="8000,20000">8–20 kHz</option><option value="15000,22000">15–22 kHz</option><option value="1000,20000">1–20 kHz</option></select></label>
+<button id="wLock">Lock on this tone</button><button id="wLog">Log source</button></div>
+<div class="rd" style="margin:6px 0"><div class="lcd in"><small>Tone</small><b class="y" id="wF">---</b></div><div class="lcd in"><small>Signal</small><b id="wDb">---</b></div></div>
+<div class="meter in"><i id="wMet"></i></div>
+<div class="big" id="wHot" style="font-size:clamp(30px,8vw,46px);margin-top:6px">---</div>
+<p class="hint">1. Start. 2. Move the phone slowly near chargers, adapters, walls and objects. 3. When a tone shows, select Lock. 4. Follow HOTTER until the meter is at its maximum. Coil whine from power supplies is common at 8–17 kHz.</p>
+</fieldset></div>
+</section>
+
 <section id="t-gen" hidden>
 <div class="row"><label>Waveform <select id="gWave"><option>sine</option><option>square</option><option>triangle</option><option>sawtooth</option><option value="white">white noise</option><option value="pink">pink noise</option></select></label>
 <label>Freq Hz <input type="number" id="gF" value="440" min="10" max="22000" step="0.1" style="width:110px"></label></div>
@@ -296,6 +386,7 @@ td.n{text-align:right}
 </div>
 
 <div class="modal" id="dlg" hidden><div class="win out dlg" role="dialog" aria-modal="true" aria-labelledby="dlgT"><div class="title"><span class="t" id="dlgT">FreqScope</span><button class="tbtn" id="dlgX" aria-label="Close">×</button></div><div class="dlgb" id="dlgB"></div><div class="dlgf" id="dlgF"></div></div></div>
+<div id="flash" hidden></div>
 <input type="file" id="file" accept="audio/*,video/*" hidden>
 
 <script>
@@ -462,7 +553,7 @@ function tbState(){$('tbLive').classList.toggle('on',live&&!rec);$('tbRec').clas
 function loop(t){if(!live)return;raf=requestAnimationFrame(loop);if(frozen)return;
 const raw=new Float32Array(an.frequencyBinCount);an.getFloatFrequencyData(raw);const binHz=ac.sampleRate/an.fftSize,db=prep(raw,binHz);
 if(!hold||hold.length!==db.length)hold=db.slice();else for(let i=0;i<db.length;i++)hold[i]=Math.max(db[i],hold[i]-(sweepCb?0:.3));
-if(tab==='sg')sgPush(db,binHz);
+if(tab==='sg')sgPush(db,binHz);if(SP.bcn)bcnTick(db,binHz);if(SP.whn)whnTick(db,binHz);if(SP.mr)morseAuto(db,binHz);
 if(t-lastA>(echo||cap?35:60)){lastA=t;const td=new Float32Array(an.fftSize);an.getFloatTimeDomainData(td);const b=td.subarray(td.length-4096);
 const r=yin(b,ac.sampleRate,Math.max(30,S.lo),Math.min(4000,S.hi)),fr=r&&r.q>.8?r.f:null;if(echo)echoTick(fr);if(cap)cap.fr.push([performance.now()-cap.t0,fr?12*Math.log2(fr/S.a4)+69:null]);f0Hist.push(fr||0);if(f0Hist.length>5)f0Hist.shift();
 const v=f0Hist.filter(x=>x).sort((a,b)=>a-b),f0=v.length>=3?v[v.length>>1]:null;let e=0,pk=0;for(let i=0;i<b.length;i++){e+=b[i]*b[i];pk=Math.max(pk,Math.abs(b[i]))}
@@ -523,20 +614,20 @@ function applyS(){if(an){an.fftSize=S.fft;an.smoothingTimeConstant=S.smooth}hold
 const HELP=`<p><b>Measure</b></p><p>1. Select <b>Live</b> to see the spectrum in real time.<br>2. Select <b>Rec 10 s</b> to record and analyse 10 seconds.<br>3. Select <b>Open…</b> to analyse an audio file (first ${DEF.fileSec} s).</p>
 <p><b>Read the result</b></p><p>Yellow line = fundamental (f0). Blue marks = harmonics. Red marks = resonances (not harmonics). Orange = mains hum. Q = sharpness of the peak. λ/2 = half wavelength (room size that can cause a mode).</p>
 <p><b>Find resonances</b></p><p>Generator → Find resonances. The speaker plays a sweep. The mic holds the loudest level per frequency.</p>
-<p><b>Echo</b></p><p>Echo tab → Start Echo. Sing a note. The app plays your pitch back (Follow) or holds it as a drone (Lock). Melody capture writes your notes as MIDI.</p><p><b>Tap test</b></p><p>Tap test tab → Arm. Tap the glass 3–5 times. The table shows each mode with its ring time and Q. Select a mode, then Drive or Fine sweep.</p><p><b>Compare</b></p><p>Store a result as A. Measure again. The Compare tab shows the difference.</p>
+<p><b>Echo</b></p><p>Echo tab → Start Echo. Sing a note. The app plays your pitch back (Follow) or holds it as a drone (Lock). Melody capture writes your notes as MIDI.</p><p><b>Tap test</b></p><p>Tap test tab → Arm. Tap the glass 3–5 times. The table shows each mode with its ring time and Q. Select a mode, then Drive or Fine sweep.</p><p><b>Spy tools</b></p><p>Messenger, beacon detector, Morse, sonar, voice disguise, hidden message in WAV, electronics whine detector. Detections go to the Log tab.</p><p><b>Compare</b></p><p>Store a result as A. Measure again. The Compare tab shows the difference.</p>
 <p><b>NOTE:</b> Phone mics are not calibrated. Levels are relative (dBFS) unless you set a calibration.</p>
 <p>Keys: L live, R record, S stop, Space freeze.</p>`;
 
 /* ---------- UI wiring ---------- */
-function showTab(t){tab=t;document.querySelectorAll('.tab').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t));['spec','sg','tun','echo','tap','gen','cmp','log'].forEach(x=>$('t-'+x).hidden=x!==t);if(t==='cmp')cmpTable();if(t==='log')renderLog();if(t==='tun'&&R)updTun(R.f0);requestAnimationFrame(redraw)}
-const ACT={live:goLive,rec:goRec,stop:()=>{genStop();sweepCb=null;echoStop(true);disarmTap(true);driveStop();if(cap)capStop();stopMic();st('Stopped. Last result is kept.')},freeze:()=>{if(!live){st('Freeze works in Live mode');return}frozen=!frozen;tbState();st(frozen?'Frozen':'Live - listening')},
+function showTab(t){tab=t;document.querySelectorAll('.tab').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t));['spec','sg','tun','echo','tap','spy','gen','cmp','log'].forEach(x=>$('t-'+x).hidden=x!==t);if(t==='cmp')cmpTable();if(t==='log')renderLog();if(t==='tun'&&R)updTun(R.f0);requestAnimationFrame(redraw)}
+const ACT={live:goLive,rec:goRec,stop:()=>{spyStopAll();genStop();sweepCb=null;echoStop(true);disarmTap(true);driveStop();if(cap)capStop();stopMic();st('Stopped. Last result is kept.')},freeze:()=>{if(!live){st('Freeze works in Live mode');return}frozen=!frozen;tbState();st(frozen?'Frozen':'Live - listening')},
 open:()=>$('file').click(),find:findRes,resethold:()=>{hold=null;st('Peak hold reset')},addlog:()=>addLog(false),
 savewav:()=>{if(!R||!R.x){dialog('Save recording','<p>No recording in memory. Select Rec 10 s or open a file first.</p>');return}save(wav(R.x,R.sr),'FreqScope-'+stamp()+'.wav')},
 savecsv:()=>{if(!R)return;let s='freq_hz,db\n';for(let i=1;i<R.db.length;i++){const f=i*R.binHz;if(f<S.lo)continue;if(f>S.hi)break;s+=f.toFixed(2)+','+R.db[i].toFixed(2)+'\n'}save(new Blob([s],{type:'text/csv'}),'FreqScope-spectrum-'+stamp()+'.csv')},
 copy:()=>copy(resultsText(),'Results'),storeA:()=>{if(!R||!R.A){st('Nothing to store');return}refA={db:R.db.slice(),binHz:R.binHz,f0:R.f0,A:R.A,label:(R.src||'Live')+' '+new Date().toLocaleTimeString()};st('Stored as A');cmpTable();redraw()},
 clearA:()=>{refA=null;$('tCmp').innerHTML='';$('cIns').innerHTML='<li>Store a measurement as A, then measure again.</li>';redraw();st('A cleared')},
 logx:()=>{S.logx=!S.logx;saveS();sgInit();if(R&&R.x)sgFromBuffer(R.x,R.sr);redraw();st(S.logx?'Log frequency axis':'Linear frequency axis')},
-settings,help:()=>dialog('How to use FreqScope',HELP),about:()=>dialog('About FreqScope','<p><b>FreqScope 2.2</b></p><p>Frequency analyzer: FFT spectrum (Welch average), YIN pitch detection, peak Q, harmonic and hum classification, spectrogram, tuner, generator.</p><p>Works offline when installed.</p>')};
+settings,help:()=>dialog('How to use FreqScope',HELP),about:()=>dialog('About FreqScope','<p><b>FreqScope 2.3</b></p><p>Frequency analyzer: FFT spectrum (Welch average), YIN pitch detection, peak Q, harmonic and hum classification, spectrogram, tuner, generator.</p><p>Works offline when installed.</p>')};
 document.addEventListener('click',e=>{const m=e.target.closest('.mi>button');document.querySelectorAll('.mi').forEach(x=>{if(!m||x!==m.parentElement){x.classList.remove('open');x.firstElementChild.setAttribute('aria-expanded','false')}});
 if(m){const p=m.parentElement,o=!p.classList.contains('open');p.classList.toggle('open',o);m.setAttribute('aria-expanded',o);return}
 const a=e.target.closest('[data-a]');if(a){const k=a.dataset.a;if(k.startsWith('tab:'))showTab(k.slice(4));else ACT[k]&&ACT[k]()}
@@ -672,6 +763,159 @@ $('kArm').onclick=armTap;$('kDis').onclick=()=>disarmTap(false);$('kClr').onclic
 $('kTb').onclick=e=>{const r=e.target.closest('tr[data-k]');if(!r)return;tapSel=+r.dataset.k;setDrive(tapC[tapSel].f);renderTaps()};
 $('dF').onchange=updDrive;$('dFt').oninput=updDrive;$('dL').oninput=()=>{$('dLv').textContent=$('dL').value+' dBFS';if(drv)drv.g.gain.setTargetAtTime(10**($('dL').value/20),ac.currentTime,.03)};
 $('dPlay').onclick=driveStart;$('dStop').onclick=()=>{driveStop();st('Drive stopped')};$('dSweep').onclick=driveSweep;
+
+/* ================= SPY TOOLS ================= */
+const SP={};
+function spyLog(type,f,db,note){LOG.unshift({t:Date.now(),s:type,f0:0,l:+(+db||0).toFixed(1),p:f?[[+f.toFixed(1),+(+db||0).toFixed(1),0,note||type]]:[]});saveLog();if(tab==='log')renderLog()}
+function micTap(size,cb,toOut){const p=ac.createScriptProcessor(size,1,1),z=ac.createGain();z.gain.value=toOut?1:0;src.connect(p);p.connect(z);z.connect(ac.destination);p.onaudioprocess=cb;return{p,z,stop(){p.disconnect();z.disconnect();try{src.disconnect(p)}catch(e){}}}}
+async function needLive(){if(live)return true;await goLive();return live}
+function gz(ring,R,start,len,f,sr){const w=2*Math.PI*f/sr,c=2*Math.cos(w);let s1=0,s2=0;for(let i=0;i<len;i++){const s0=ring[(start+i)%R]+c*s1-s2;s2=s1;s1=s0}return s1*s1+s2*s2-c*s1*s2}
+$('spyNav').onclick=e=>{const b=e.target.closest('[data-sp]');if(!b)return;document.querySelectorAll('#spyNav button').forEach(x=>x.classList.toggle('on',x===b));document.querySelectorAll('.spp').forEach(p=>p.hidden=p.id!=='sp-'+b.dataset.sp);if(b.dataset.sp==='son')requestAnimationFrame(drawSon)};
+
+/* 1. ultrasonic messenger (16-FSK, 4 bits per symbol) */
+const MS={sym:.08,tone:.07,pre:.25,gap:.03},MB={u:{pre:17600,base:18000,step:100},a:{pre:900,base:1200,step:100}};
+function fskSyms(text){const b=[...new TextEncoder().encode(text)].slice(0,200),bytes=[b.length,...b,(b.reduce((s,x)=>s+x,0)+b.length)&255],o=[];bytes.forEach(x=>o.push(x>>4,x&15));return o}
+$('mTx').oninput=()=>{const n=fskSyms($('mTx').value).length;$('mTxInfo').textContent=`${(MS.pre+MS.gap+n*MS.sym).toFixed(1)} s to send`};$('mTx').oninput();
+$('mSend').onclick=()=>{ctx();const P=MB[$('mBand').value],sr=ac.sampleRate,sy=fskSyms($('mTx').value);if(sy.length<=4){st('Type a message first');return}
+const T=MS.pre+MS.gap+sy.length*MS.sym+.1,buf=ac.createBuffer(1,Math.ceil(T*sr),sr),d=buf.getChannelData(0);
+const tone=(f,t0,du)=>{const n0=Math.round(t0*sr),n=Math.round(du*sr),rp=Math.round(.005*sr);for(let i=0;i<n;i++)d[n0+i]+=.9*Math.min(1,i/rp,(n-i)/rp)*Math.sin(2*Math.PI*f*i/sr)};
+tone(P.pre,0,MS.pre);sy.forEach((s,i)=>tone(P.base+s*P.step,MS.pre+MS.gap+i*MS.sym,MS.tone));
+const s=ac.createBufferSource(),g=ac.createGain();g.gain.value=10**($('mL').value/20);s.buffer=buf;s.connect(g);g.connect(ac.destination);s.start();$('mSend').classList.add('on');s.onended=()=>{$('mSend').classList.remove('on');st('Message sent')};st('Sending '+T.toFixed(1)+' s…')};
+async function msgRx(){if(!await mic())return;msgStop();const sr=ac.sampleRate,R=sr*12,P=()=>MB[$('mBand').value],W=Math.round(.04*sr),H=Math.round(.01*sr);
+const M=SP.msg={ring:new Float32Array(R),R,n:0,next:W,st:'idle',on:0,noise:1e-6,cool:0,tap:null};
+const setS=t=>{$('mState').textContent=t};setS('LISTENING');
+M.tap=micTap(2048,e=>{const d=e.inputBuffer.getChannelData(0);for(let i=0;i<d.length;i++)M.ring[(M.n+i)%R]=d[i];M.n+=d.length;const p=P();
+while(M.st!=='data'&&M.next<=M.n){const s0=M.next-W;M.next+=H;if(M.cool>0){M.cool-=H;continue}
+const ep=gz(M.ring,R,s0,W,p.pre,sr);let ed=0;for(let k=0;k<16;k+=3)ed=Math.max(ed,gz(M.ring,R,s0,W,p.base+k*p.step,sr));
+const isOn=ep>6*ed&&ep>M.noise*30;if(!isOn&&M.on<3)M.noise=M.noise*.98+ep*.02;
+if(isOn){M.on++;if(M.on===10)setS('SYNC…')}else{if(M.on>=12){M.start=M.next-H-Math.round(W/2)+Math.round(MS.gap*sr);M.st='data';M.sy=[];setS('RECEIVING')}M.on=0}}
+if(M.st==='data'){const S2=MS.sym*sr;while(true){const i=M.sy.length,a=Math.round(M.start+i*S2+.015*sr),L=Math.round(.045*sr);if(a+L>M.n)break;
+let best=0,bk=0;for(let k=0;k<16;k++){const v=gz(M.ring,R,a,L,p.base+k*p.step,sr);if(v>best){best=v;bk=k}}M.sy.push(bk);
+const sy=M.sy;if(sy.length===2){const len=sy[0]*16+sy[1];if(!len){M.st='idle';setS('LISTENING');break}M.need=2*(len+2)}
+if(M.need&&sy.length>=M.need){const by=[];for(let j=0;j<sy.length;j+=2)by.push(sy[j]*16+sy[j+1]);const len=by[0],body=by.slice(1,1+len),ck=by[1+len],ok=((body.reduce((s,x)=>s+x,0)+len)&255)===ck;
+let txt;try{txt=new TextDecoder('utf-8',{fatal:false}).decode(new Uint8Array(body))}catch(_){txt='?'}
+const line=document.createElement('div');line.textContent=new Date().toLocaleTimeString()+(ok?'  ✓ ':'  ✗ (damaged) ')+txt;if($('mOut').textContent==='No messages.')$('mOut').textContent='';$('mOut').prepend(line);
+spyLog('Msg '+(ok?'received':'damaged')+': '+txt.slice(0,40),p.base,0,'FSK');st(ok?'Message received':'Message damaged: move closer or lower noise');M.st='idle';M.on=0;M.need=0;M.cool=Math.round(.3*sr);M.next=M.n;setS('LISTENING');break}}}});
+$('mRx').classList.add('on')}
+function msgStop(){if(SP.msg){SP.msg.tap.stop();SP.msg=null}$('mRx').classList.remove('on');$('mState').textContent='IDLE'}
+$('mRx').onclick=msgRx;$('mRxStop').onclick=msgStop;
+
+/* 2. beacon detector */
+function bcnTick(db,binHz){const B=SP.bcn,now=performance.now();if(now-B.t<100)return;B.t=now;const a=Math.ceil(17500/binHz),b=Math.min(db.length-3,Math.floor(22000/binHz));
+if(b-a<20){$('bNow').textContent='Mic sample rate too low for ultrasonic';return}const v=Array.from(db.subarray(a,b)).sort((x,y)=>x-y),med=v[v.length>>1];let mi=a,mx=-300;for(let i=a;i<b;i++)if(db[i]>mx){mx=db[i];mi=i}
+const ex=mx-med,f=mi*binHz;$('bMet').style.width=Math.max(0,Math.min(100,ex/40*100))+'%';$('bNow').textContent=`${(f/1000).toFixed(2)} kHz  +${ex.toFixed(0)} dB`;
+const hit=ex>18;if(hit&&B.cf&&Math.abs(B.cf-f)<60)B.cnt++;else{if(B.cnt>=3&&B.cur){B.cur.dur=(now-B.cur.t0)/1000;renderBcn()}B.cnt=hit?1:0;B.cf=hit?f:0;B.cur=null}
+$('bLamp').className='lamp'+(B.cnt>=3?' ok':'');$('bLamp').style.background=B.cnt>=3?'#f22':'';
+if(B.cnt===3){const dup=B.list.find(x=>Math.abs(x.f-f)<80&&now-x.t0<10000);if(!dup){B.cur={t:Date.now(),t0:now,f,ex,dur:0};B.list.unshift(B.cur);renderBcn();spyLog('Ultrasonic beacon',f,mx,'Beacon');try{navigator.vibrate&&navigator.vibrate(200)}catch(_){}st('Beacon detected at '+(f/1000).toFixed(2)+' kHz')}}
+if(B.cur)B.cur.dur=(now-B.cur.t0)/1000}
+function renderBcn(){const L=SP.bcn?SP.bcn.list:[];$('bTb').innerHTML=L.length?L.slice(0,30).map(x=>`<tr><td>${new Date(x.t).toLocaleTimeString()}</td><td class="n">${x.f.toFixed(0)}</td><td class="n">+${x.ex.toFixed(0)} dB</td><td class="n">${x.dur?x.dur.toFixed(1)+' s':'live'}</td></tr>`).join(''):'<tr><td colspan="4">No beacons found.</td></tr>'}
+$('bOn').onclick=async()=>{if(!await needLive())return;SP.bcn={t:0,cnt:0,cf:0,list:(SP.bcn&&SP.bcn.list)||[],cur:null};$('bOn').classList.add('on');st('Scanning for ultrasonic beacons')};
+$('bOff').onclick=()=>{if(SP.bcn){SP.bcnList=SP.bcn.list}SP.bcn=null;$('bOn').classList.remove('on');$('bLamp').className='lamp';$('bLamp').style.background='';st('Beacon scan stopped')};
+
+/* 3. morse */
+const MOR={A:'.-',B:'-...',C:'-.-.',D:'-..',E:'.',F:'..-.',G:'--.',H:'....',I:'..',J:'.---',K:'-.-',L:'.-..',M:'--',N:'-.',O:'---',P:'.--.',Q:'--.-',R:'.-.',S:'...',T:'-',U:'..-',V:'...-',W:'.--',X:'-..-',Y:'-.--',Z:'--..',0:'-----',1:'.----',2:'..---',3:'...--',4:'....-',5:'.....',6:'-....',7:'--...',8:'---..',9:'----.','.':'.-.-.-',',':'--..--','?':'..--..','/':'-..-.','@':'.--.-.','=':'-...-','!':'-.-.--'};
+const RMOR=Object.fromEntries(Object.entries(MOR).map(([k,v])=>[v,k]));
+const toMorse=t=>t.toUpperCase().split(/\s+/).filter(Boolean).map(w=>[...w].map(c=>MOR[c]||'').filter(Boolean).join(' ')).join(' / ');
+$('oTx').oninput=()=>$('oCode').textContent=toMorse($('oTx').value);$('oTx').oninput();
+function morseStop(){if(SP.ms){try{SP.ms.o.stop()}catch(_){}SP.ms.g.disconnect();SP.ms.to.forEach(clearTimeout);SP.ms=null}$('flash').hidden=true;$('oPlay').classList.remove('on')}
+$('oPlay').onclick=()=>{ctx();morseStop();const u=1.2/Math.max(5,Math.min(40,+$('oWpm').value||15)),o=ac.createOscillator(),g=ac.createGain(),t0=ac.currentTime+.1,v=10**($('gL').value/20)*2,fl=$('oFlash').checked,to=[];
+o.frequency.value=+$('oHz').value||700;g.gain.value=0;o.connect(g);g.connect(ac.destination);let t=0;const on=(d)=>{g.gain.setTargetAtTime(Math.min(.9,v),t0+t,.003);g.gain.setTargetAtTime(0,t0+t+d,.003);if(fl){to.push(setTimeout(()=>$('flash').hidden=false,(t+.1)*1000),setTimeout(()=>$('flash').hidden=true,(t+.1+d)*1000))}t+=d};
+toMorse($('oTx').value).split(' ').forEach((w,i,a)=>{if(w==='/'){t+=4*u;return}[...w].forEach((c,j)=>{on(c==='.'?u:3*u);t+=u});t+=2*u});
+o.start(t0);o.stop(t0+t+.1);SP.ms={o,g,to};$('oPlay').classList.add('on');o.onended=()=>{morseStop();st('Morse sent')};st('Sending Morse, '+t.toFixed(1)+' s')};
+$('oStop').onclick=morseStop;$('flash').onclick=morseStop;
+async function morseRx(){if(!await mic())return;morseRxStop();if(!live)await goLive();const bp=ac.createBiquadFilter();bp.type='bandpass';bp.Q.value=8;bp.frequency.value=$('oRxHz').value==='auto'?700:+$('oRxHz').value;src.connect(bp);
+const sr=ac.sampleRate,sub=Math.round(sr*.005),M=SP.mr={bp,floor:0,peak:-200,pend:0,on:false,dur:0,unit:80,code:'',off:0,sp:true,txt:$('oOut').textContent,auto:$('oRxHz').value==='auto'};
+const p=ac.createScriptProcessor(1024,1,1),z=ac.createGain();z.gain.value=0;bp.connect(p);p.connect(z);z.connect(ac.destination);M.p=p;M.z=z;
+const flush=()=>{if(M.code){M.txt+=RMOR[M.code]||'?';M.code='';M.sp=false;$('oOut').textContent=M.txt}};
+p.onaudioprocess=e=>{const d=e.inputBuffer.getChannelData(0);for(let o=0;o+sub<=d.length;o+=sub){let s=0;for(let i=o;i<o+sub;i++)s+=d[i]*d[i];const lv=10*Math.log10(s/sub+1e-20);
+if(lv<M.floor)M.floor=lv;else M.floor+=(lv-M.floor)*.002;if(lv>M.peak)M.peak=lv;else M.peak-=.02;const thr=M.floor+(M.peak-M.floor)*.5,ok=M.peak-M.floor>12;
+const nowOn=ok&&(M.on?lv>thr-3:lv>thr+3);if(nowOn!==M.on)M.pend++;else M.pend=0;
+if(M.pend>=2){M.pend=0;if(M.on){const d=M.dur;if(d>=15){if(d<2*M.unit){M.code+='.';M.unit=.75*M.unit+.25*d}else{M.code+='-';M.unit=.75*M.unit+.25*d/3}M.unit=Math.max(30,Math.min(250,M.unit))}}M.on=nowOn;M.dur=0}
+M.dur+=5;if(!M.on){if(M.dur>1.6*M.unit)flush();if(M.dur>4.5*M.unit&&!M.sp&&M.txt){M.txt+=' ';M.sp=true;$('oOut').textContent=M.txt}}}
+$('oLamp').className='lamp'+(M.on?' ok':'');$('oInfo').textContent=`${M.code||'·'}  ${Math.round(1200/M.unit)} WPM  ${Math.round(M.bp.frequency.value)} Hz`};
+$('oRx').classList.add('on');st('Listening for Morse')}
+function morseRxStop(){const M=SP.mr;if(!M)return;M.p.disconnect();M.z.disconnect();try{src.disconnect(M.bp)}catch(_){}SP.mr=null;if(M.txt)spyLog('Morse decoded: '+M.txt.trim().slice(0,40),M.bp.frequency.value,0,'Morse');$('oRx').classList.remove('on');$('oLamp').className='lamp'}
+function morseAuto(db,binHz){const M=SP.mr,now=performance.now();if(!M||!M.auto||now-(M.ta||0)<400)return;M.ta=now;let mi=0,mx=-300;for(let i=Math.ceil(300/binHz);i<Math.floor(3000/binHz);i++)if(db[i]>mx){mx=db[i];mi=i}if(mx>-70&&Math.abs(M.bp.frequency.value-mi*binHz)>15)M.bp.frequency.setTargetAtTime(mi*binHz,ac.currentTime,.02)}
+$('oRx').onclick=morseRx;$('oRxStop').onclick=morseRxStop;$('oCopy').onclick=()=>copy($('oOut').textContent,'Morse text');$('oClr').onclick=()=>{$('oOut').textContent='';if(SP.mr)SP.mr.txt=''};
+
+/* 4. sonar */
+let sonP=null;
+function chirp(sr){const n=Math.round(sr*.006),c=new Float32Array(n);for(let i=0;i<n;i++){const t=i/sr,f0=3000,k=(9000-f0)/.006;c[i]=Math.sin(2*Math.PI*(f0*t+k*t*t/2))*(.5-.5*Math.cos(2*Math.PI*i/(n-1)))}return c}
+function sonarOnce(){return new Promise(res=>{const sr=ac.sampleRate,ch=chirp(sr),chunks=[];let n=0;const T=micTap(2048,e=>{chunks.push(e.inputBuffer.getChannelData(0).slice());n+=2048});
+const b=ac.createBuffer(1,ch.length,sr);b.copyToChannel(ch,0);const s=ac.createBufferSource(),g=ac.createGain();g.gain.value=.9;s.buffer=b;s.connect(g);g.connect(ac.destination);s.start(ac.currentTime+.08);
+setTimeout(()=>{T.stop();g.disconnect();const x=new Float32Array(n);let o=0;for(const c of chunks){x.set(c,o);o+=c.length}
+const N=nextPow2(x.length+ch.length),ar=new Float64Array(N),ai=new Float64Array(N),br=new Float64Array(N),bi=new Float64Array(N);x.forEach((v,i)=>ar[i]=v);ch.forEach((v,i)=>br[i]=v);fft(ar,ai);fft(br,bi);
+for(let k=0;k<N;k++){const r=ar[k]*br[k]+ai[k]*bi[k],im=ai[k]*br[k]-ar[k]*bi[k];ar[k]=r;ai[k]=-im}fft(ar,ai);const env=new Float32Array(x.length);for(let i=0;i<x.length;i++)env[i]=Math.abs(ar[i]/N);res({env,sr})},520)})}
+async function sonar(){if(!await mic())return;$('sPing').classList.add('on');st('Pinging… hold still');const c=331.3+.606*(+$('sT').value||28),maxM=+$('sMax').value,prof=[];let sr=48000;
+for(let k=0;k<5;k++){const r=await sonarOnce();sr=r.sr;const e=r.env;let d=0;for(let i=1;i<e.length;i++)if(e[i]>e[d])d=i;const L=Math.round(maxM*2/c*sr);for(let i=0;i<L;i++)prof[i]=(prof[i]||0)+(e[d+i]||0)/(e[d]||1)/5;await new Promise(r=>setTimeout(r,120))}
+const sm=prof.map((_,i)=>{let s=0,n=0;for(let j=Math.max(0,i-8);j<=Math.min(prof.length-1,i+8);j++){s+=prof[j];n++}return s/n});
+const dist=i=>i/sr*c/2,start=Math.round(.45*2/c*sr),seg=sm.slice(start).sort((a,b)=>a-b),med=seg[seg.length>>1]||0,pk=[];
+for(let i=start+2;i<sm.length-2;i++)if(sm[i]>sm[i-1]&&sm[i]>=sm[i+1]&&sm[i]>med*3&&sm[i]>.01){if(pk.length&&i-pk[pk.length-1].i<Math.round(.15*2/c*sr)){if(sm[i]>pk[pk.length-1].v)pk[pk.length-1]={i,v:sm[i]}}else pk.push({i,v:sm[i]})}
+const top=[...pk].sort((a,b)=>b.v-a.v).slice(0,4).sort((a,b)=>a.i-b.i);sonP={sm,sr,c,maxM,top,start};
+const best=top.length?top.reduce((m,p)=>p.v>m.v*.5&&p.i<m.i?p:m,[...top].sort((a,b)=>b.v-a.v)[0]):null;
+$('sD').textContent=best?dist(best.i).toFixed(2)+' m':'no echo';$('sList').textContent=top.length?'Echoes: '+top.map(p=>dist(p.i).toFixed(2)+' m ('+(20*Math.log10(p.v)).toFixed(0)+' dB)').join(', '):'No clear echo. Move closer to a hard flat wall.';
+if(best)spyLog('Sonar echo',0,20*Math.log10(best.v),dist(best.i).toFixed(2)+' m');$('sPing').classList.remove('on');st('Sonar done');drawSon()}
+function drawSon(){const cv=$('cSon'),{g,W,H}=fit(cv);g.fillStyle='#000';g.fillRect(0,0,W,H);const M={L:34,R:8,T:10,B:20},maxM=sonP?sonP.maxM:+$('sMax').value,X=m=>M.L+(W-M.L-M.R)*m/maxM;
+g.strokeStyle='#063';g.fillStyle='#8c8';g.font='11px Tahoma,sans-serif';g.textAlign='center';for(let m=0;m<=maxM;m++){g.beginPath();g.moveTo(X(m)+.5,M.T);g.lineTo(X(m)+.5,H-M.B);g.stroke();if(m%(maxM>10?3:1)===0)g.fillText(m+' m',X(m),H-6)}
+if(!sonP)return;const {sm,sr,c,top,start}=sonP,mx=Math.max(...sm.slice(start))||1,Y=v=>H-M.B-(H-M.T-M.B)*Math.min(1,v/mx);g.strokeStyle='#3f3';g.beginPath();sm.forEach((v,i)=>{const x=X(i/sr*c/2);i?g.lineTo(x,Y(v)):g.moveTo(x,Y(v))});g.stroke();
+g.fillStyle='#f33';top.forEach(p=>{const x=X(p.i/sr*c/2);g.beginPath();g.moveTo(x,Y(p.v)-2);g.lineTo(x-4,Y(p.v)-9);g.lineTo(x+4,Y(p.v)-9);g.fill()});g.fillStyle='#555';g.fillRect(M.L,M.T,X(start/sr*c/2)-M.L,H-M.T-M.B)}
+$('sPing').onclick=sonar;
+
+/* 5. voice disguise (delay-line pitch shifter + ring mod + radio filter) */
+const VP={deep:[-5,0,0],giant:[-9,0,0],chip:[7,0,0],robot:[0,70,0],radio:[0,0,1],alien:[4,30,0]};
+function vUpd(){$('vStv').textContent=$('vSt').value+' st';$('vRingv').textContent=$('vRing').value+' Hz';$('vVolv').textContent=$('vVol').value+' dB';const V=SP.v;if(!V)return;V.ratio=2**($('vSt').value/12);V.ring=+$('vRing').value;V.rad=$('vRad').checked;
+V.hp.frequency.value=V.rad?400:20;V.lp.frequency.value=V.rad?3000:20000;V.out.gain.value=10**($('vVol').value/20)}
+['vSt','vRing','vVol'].forEach(id=>$(id).oninput=vUpd);$('vRad').onchange=vUpd;
+$('vPre').onclick=e=>{const b=e.target.closest('[data-v]');if(!b)return;const [s,r,d]=VP[b.dataset.v];$('vSt').value=s;$('vRing').value=r;$('vRad').checked=!!d;document.querySelectorAll('#vPre button').forEach(x=>x.classList.toggle('on',x===b));vUpd()};
+async function voiceOn(){if(!await mic())return;voiceOff();const sr=ac.sampleRate,hp=ac.createBiquadFilter(),lp=ac.createBiquadFilter(),p=ac.createScriptProcessor(1024,1,1),out=ac.createGain();hp.type='highpass';lp.type='lowpass';
+src.connect(hp);hp.connect(lp);lp.connect(p);p.connect(out);out.connect(ac.destination);const B=16384,Wn=2048,buf=new Float32Array(B);
+const V=SP.v={hp,lp,p,out,w:0,d:0,ph:0,ratio:1,ring:0,rad:false,recBuf:null,sr};vUpd();
+const rd=pos=>{pos=((pos%B)+B)%B;const i=Math.floor(pos),f=pos-i;return buf[i]*(1-f)+buf[(i+1)%B]*f};
+p.onaudioprocess=e=>{const x=e.inputBuffer.getChannelData(0),y=e.outputBuffer.getChannelData(0);for(let i=0;i<x.length;i++){buf[V.w]=x[i];let o;
+if(Math.abs(V.ratio-1)<1e-3)o=x[i];else{V.d=(V.d+(1-V.ratio)+Wn)%Wn;const d2=(V.d+Wn/2)%Wn,g1=Math.sin(Math.PI*V.d/Wn),g2=Math.sin(Math.PI*d2/Wn);o=rd(V.w-V.d-8)*g1+rd(V.w-d2-8)*g2}
+if(V.ring>0){V.ph+=2*Math.PI*V.ring/sr;if(V.ph>6.2832)V.ph-=6.2832;o*=.6+.8*Math.sin(V.ph)}
+if(V.rad)o=Math.tanh(o*4)*.5;y[i]=o;V.w=(V.w+1)%B}if(V.recBuf)V.recBuf.push(y.slice())};
+$('vOn').classList.add('on');$('vInfo').textContent='On. Speak into the mic.';st('Voice disguise on')}
+function voiceOff(){const V=SP.v;if(!V)return;try{src.disconnect(V.hp)}catch(_){}V.p.disconnect();V.out.disconnect();if(V.recBuf)voiceRecEnd();SP.v=null;$('vOn').classList.remove('on');$('vInfo').textContent=''}
+function voiceRecEnd(){const V=SP.v;if(!V||!V.recBuf)return;const n=V.recBuf.reduce((s,c)=>s+c.length,0),x=new Float32Array(n);let o=0;for(const c of V.recBuf){x.set(c,o);o+=c.length}V.recBuf=null;SP.vLast={x,sr:V.sr};$('vRec').classList.remove('on');$('vInfo').textContent='Recorded '+(n/V.sr).toFixed(1)+' s. Select Save WAV.'}
+$('vOn').onclick=voiceOn;$('vOff').onclick=()=>{voiceOff();st('Voice disguise off')};
+$('vRec').onclick=()=>{const V=SP.v;if(!V){st('Start the voice disguise first');return}if(V.recBuf)voiceRecEnd();else{V.recBuf=[];$('vRec').classList.add('on');$('vInfo').textContent='Recording… select Record again to stop.'}};
+$('vSave').onclick=()=>{if(!SP.vLast){dialog('Save WAV','<p>No disguised recording yet. Start, select Record, speak, then select Record again.</p>');return}save(wav(SP.vLast.x,SP.vLast.sr),'FreqScope-voice-'+stamp()+'.wav')};
+
+/* 6. hidden message (LSB steganography in 16-bit PCM WAV) */
+const fnv=s=>{let h=2166136261;for(const c of new TextEncoder().encode(s)){h^=c;h=Math.imul(h,16777619)>>>0}return h};
+function keyStream(pw,n){const o=new Uint8Array(n);if(!pw)return o;let x=fnv(pw)||1;for(let i=0;i<n;i++){x^=x<<13;x>>>=0;x^=x>>>17;x^=x<<5;x>>>=0;o[i]=x&255}return o}
+function parseWav(ab){const v=new DataView(ab),str=(o,n)=>String.fromCharCode(...new Uint8Array(ab,o,n));if(ab.byteLength<44||str(0,4)!=='RIFF'||str(8,4)!=='WAVE')return null;let o=12,fmt=null,data=null;
+while(o+8<=v.byteLength){const id=str(o,4),sz=v.getUint32(o+4,true);if(id==='fmt ')fmt={af:v.getUint16(o+8,true),ch:v.getUint16(o+10,true),sr:v.getUint32(o+12,true),bits:v.getUint16(o+22,true)};if(id==='data'){data={off:o+8,len:Math.min(sz,v.byteLength-o-8)};break}o+=8+sz+(sz&1)}
+return fmt&&data&&fmt.af===1&&fmt.bits===16?{...fmt,...data}:null}
+function embed(ab,text,pw){const W=parseWav(ab);if(!W)return'Not a 16-bit PCM WAV';const msg=new TextEncoder().encode(text),ks=keyStream(pw,msg.length),body=msg.map((b,i)=>b^ks[i]);
+const pay=new Uint8Array(9+body.length);pay.set([70,83,81,49],0);new DataView(pay.buffer).setUint32(4,body.length);pay[8]=fnv(pw||'')&255;pay.set(body,9);
+const cap=Math.floor(W.len/2/8);if(pay.length>cap)return`Too long: this audio holds ${cap-9} bytes`;const u=new Uint8Array(ab);
+for(let i=0;i<pay.length*8;i++){const bit=(pay[i>>3]>>(7-(i&7)))&1,p=W.off+2*i;u[p]=(u[p]&254)|bit}return null}
+function extract(ab,pw){const W=parseWav(ab);if(!W)return{err:'This is not a 16-bit PCM WAV file. Hidden messages only survive in WAV.'};const u=new Uint8Array(ab),rb=(start,n)=>{const o=new Uint8Array(n);for(let i=0;i<n*8;i++){const p=W.off+2*(start*8+i);o[i>>3]|=(u[p]&1)<<(7-(i&7))}return o};
+const h=rb(0,9);if(String.fromCharCode(...h.slice(0,4))!=='FSQ1')return{err:'No hidden message found in this file.'};const len=new DataView(h.buffer).getUint32(4);if(len>W.len/16)return{err:'Hidden data is damaged.'};
+if(h[8]!==(fnv(pw||'')&255))return{err:'Wrong password.'};const ks=keyStream(pw,len),body=rb(9,len).map((b,i)=>b^ks[i]);return{txt:new TextDecoder().decode(body)}}
+function stegoOut(ab,name){const err=embed(ab,$('gTx').value,$('gPw').value);if(err){$('gOut').textContent=err;return}const W=parseWav(ab);$('gOut').textContent=`Hidden ${new TextEncoder().encode($('gTx').value).length} bytes in ${(W.len/2/W.ch/W.sr).toFixed(1)} s of audio.`+(embedded?' Saving works in the installed app.':' File saved.');
+spyLog('Message hidden in WAV',0,0,'Stego');save(new Blob([ab],{type:'audio/wav'}),name)}
+$('gHideRec').onclick=async()=>{const x=(SP.vLast&&SP.vLast.x)||(R&&R.x&&R.src!=='Demo signal'?R.x:null);if(!x){$('gOut').textContent='No recording yet. Use Rec 10 s, or Hide in audio file.';return}
+const sr=SP.vLast?SP.vLast.sr:R.sr;const b=wav(x,sr);stegoOut(await b.arrayBuffer(),'FreqScope-hidden-'+stamp()+'.wav')};
+$('gHideFile').onclick=()=>$('gF1').click();$('gRead').onclick=()=>$('gF2').click();
+$('gF1').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;let ab=await f.arrayBuffer();if(!parseWav(ab.slice(0))){try{ctx();const buf=await ac.decodeAudioData(ab.slice(0)),x=new Float32Array(buf.length);for(let c=0;c<buf.numberOfChannels;c++){const d=buf.getChannelData(c);for(let i=0;i<d.length;i++)x[i]+=d[i]/buf.numberOfChannels}ab=await wav(x,buf.sampleRate).arrayBuffer()}catch(_){$('gOut').textContent='Cannot read this audio file.';return}}
+stegoOut(ab,f.name.replace(/\.[^.]+$/,'')+'-hidden.wav')};
+$('gF2').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const r=extract(await f.arrayBuffer(),$('gPw').value);$('gOut').textContent=r.err||('Hidden message: '+r.txt);if(r.txt)spyLog('Hidden message read: '+r.txt.slice(0,40),0,0,'Stego')};
+
+/* 7. whine detector */
+function whnTick(db,binHz){const Wd=SP.whn,now=performance.now();if(now-Wd.t<90)return;Wd.t=now;const [lo,hi]=$('wBand').value.split(',').map(Number),a=Math.ceil(lo/binHz),b=Math.min(db.length-3,Math.floor(hi/binHz));if(b<=a)return;
+let mi=a,mx=-300;if(Wd.lock){const k=Math.round(Wd.lock/binHz);mi=k;for(let j=k-2;j<=k+2;j++)mx=Math.max(mx,db[j])}else for(let i=a;i<b;i++)if(db[i]>mx){mx=db[i];mi=i}
+const loc=[];for(let j=mi-200;j<=mi+200;j+=4)if(j>0&&j<db.length&&Math.abs(j-mi)>4)loc.push(db[j]);loc.sort((x,y)=>x-y);const ex=mx-(loc[loc.length>>1]||mx);
+const tone=Wd.lock||ex>10;$('wF').textContent=tone?(mi*binHz/1000).toFixed(2)+' kHz':'none';$('wDb').textContent=mx.toFixed(0)+' dB';Wd.cf=mi*binHz;
+Wd.hist.push(mx);if(Wd.hist.length>12)Wd.hist.shift();const fill=Math.max(0,Math.min(100,(mx+110)/80*100));$('wMet').style.width=fill+'%';
+const d=mx-Wd.hist[0];$('wHot').textContent=!tone?'NO TONE':d>2?'HOTTER ▲':d<-2?'COLDER ▼':'STEADY';$('wHot').style.color=d>2?'#c00':d<-2?'#00a':'#000'}
+$('wOn').onclick=async()=>{if(!await needLive())return;SP.whn={t:0,hist:[],lock:0,cf:0};$('wOn').classList.add('on');st('Whine detector on')};
+$('wOff').onclick=()=>{SP.whn=null;$('wOn').classList.remove('on');$('wLock').classList.remove('on');st('Whine detector off')};
+$('wLock').onclick=()=>{const Wd=SP.whn;if(!Wd)return;Wd.lock=Wd.lock?0:Wd.cf;Wd.hist=[];$('wLock').classList.toggle('on',!!Wd.lock);st(Wd.lock?'Locked on '+(Wd.lock/1000).toFixed(2)+' kHz':'Lock released')};
+$('wLog').onclick=()=>{const Wd=SP.whn;if(!Wd||!Wd.cf){st('Start the detector first');return}spyLog('Electronics whine',Wd.cf,Wd.hist[Wd.hist.length-1],'Whine');st('Source logged')};
+function spyStopAll(){msgStop();$('bOff').onclick();morseStop();morseRxStop();voiceOff();if(SP.whn)$('wOff').onclick()}
 
 /* demo signal so the tool opens mid-use */
 {const sr=44100,n=sr*3,x=new Float32Array(n),f0=110,res=f=>1/Math.sqrt((1-(f/420)**2)**2+(f/420/6)**2)+.8/Math.sqrt((1-(f/1150)**2)**2+(f/1150/8)**2)+.4/Math.sqrt((1-(f/2700)**2)**2+(f/2700/10)**2);let s=7;const rnd=()=>(s=(s*16807)%2147483647)/2147483647-.5;
