@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0b4f8a">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Frequency analyzer</title>
+<meta name="claude:search" content="A frequency analyzer that listens live through the microphone, records 10 seconds, or loads an audio file. It shows a log-scale spectrum, the fundamental frequency with note name, and a table of resonance peaks. Looks like a white lab instrument panel with a blue spectrum trace and red peak markers. Also called a spectrum analyzer, pitch detector or tuner.">
+<style>
+/* VOICE: precise lab instrument, calm, readable at a glance
+   IDEA: the front panel of a bench spectrum analyzer
+   PICTURE: the live spectrum trace with marked peaks and fundamental line
+   COLOUR and TYPE: white plate, ink, prussian trace, carmine peaks; Literata figures, Plex labels
+   LAYOUT: controls row, big readout, spectrum, peak table */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0f1217);--ink:light-dark(#10131a,#e8ebf1);--mut:light-dark(#5b6270,#98a0ae);--line:light-dark(#e3e6ec,#252a33);--pan:light-dark(#f5f6f9,#161a21);--blu:light-dark(#0b4f8a,#6fb0ee);--red:light-dark(#c1121f,#ff6b74)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(18px,3vw,40px) max(4vw,14px);max-width:1240px;margin:0 auto}
+h1{font:600 clamp(28px,4vw,40px)/1.05 Literata,Georgia,serif;margin:0 0 6px;text-wrap:balance}
+.fig{position:relative;min-height:340px}.fig>canvas{position:absolute;inset:0;width:100%;height:100%}
+.num{font-family:Literata,Georgia,serif;font-variant-numeric:tabular-nums}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.ctl{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+button,select,label.btn{font:600 16px "IBM Plex Sans",sans-serif;min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--pan);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;gap:8px}
+button.on{background:var(--blu);color:var(--bg);border-color:var(--blu)}
+button.rec{border-color:var(--red);color:var(--red)}button.rec.on{background:var(--red);color:var(--bg)}
+button:focus-visible,select:focus-visible,label.btn:focus-within{outline:3px solid var(--blu);outline-offset:2px}
+.dot{width:9px;height:9px;border-radius:50%;background:currentColor}
+.on .dot{animation:bl 1s infinite}@keyframes bl{50%{opacity:.2}}
+#msg{color:var(--mut);font-size:14px;min-height:21px}
+#msg.err{color:var(--red)}
+.bar{height:4px;background:var(--line);border-radius:2px;overflow:hidden;margin-top:6px;visibility:hidden}.bar i{display:block;height:100%;width:0;background:var(--red)}
+</style>
+<header class="band" style="padding-bottom:0">
+<h1>Frequency analyzer</h1>
+<div style="color:var(--mut)">Live spectrum, fundamental frequency and resonance peaks.</div>
+<div class="ctl">
+<button id="bLive" type="button"><span class="dot"></span>Live</button>
+<button id="bRec" class="rec" type="button"><span class="dot"></span>Record 10 s</button>
+<label class="btn">Load audio file<input id="file" type="file" accept="audio/*,video/*" hidden></label>
+<button id="bStop" type="button">Stop</button>
+<select id="range" aria-label="Frequency range">
+<option value="20,20000">20 Hz – 20 kHz</option>
+<option value="40,5000">Voice/instrument 40 Hz – 5 kHz</option>
+<option value="20,1000">Low 20 Hz – 1 kHz</option>
+</select>
+<select id="npk" aria-label="Number of peaks"><option>5</option><option selected>8</option><option>12</option></select>
+</div>
+<div id="msg" role="status"></div>
+<div class="bar" id="bar"><i></i></div>
+</header>
+
+<style>
+.read{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-top:14px}
+.read>div{background:var(--pan);padding:12px 16px}
+.read small{display:block;color:var(--mut);font-size:13px}
+.read b{font:600 clamp(30px,6vw,48px)/1.1 Literata,Georgia,serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+.read span{font-size:20px;white-space:nowrap}
+#f0v{color:var(--blu)}
+</style>
+<section class="band" style="padding-top:0">
+<div class="read">
+<div><small>Fundamental (f0)</small><b id="f0v">—</b> <span>Hz</span></div>
+<div><small>Note</small><b id="notev">—</b> <span id="centv"></span></div>
+<div><small>Strongest peak</small><b id="pkv">—</b> <span>Hz</span></div>
+<div><small>Level</small><b id="lvv">—</b> <span>dBFS</span></div>
+</div>
+</section>
+
+<style>
+.plot{border:1px solid var(--line);border-radius:10px;background:var(--bg);overflow:hidden}
+.leg{display:flex;flex-wrap:wrap;gap:16px;font-size:13px;color:var(--mut);margin-top:8px}
+.leg i{display:inline-block;width:18px;height:3px;vertical-align:middle;margin-right:6px}
+</style>
+<section class="band" style="padding-top:0">
+<div class="plot fig" id="fig"><canvas id="cv"></canvas></div>
+<div class="leg"><span><i style="background:var(--blu)"></i>Spectrum</span><span><i style="background:var(--mut);opacity:.5"></i>Peak hold</span><span><i style="background:var(--red)"></i>Resonance peaks</span><span><i style="border-top:2px dashed var(--blu);height:0"></i>Fundamental</span></div>
+</section>
+
+<style>
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th{font-size:13px;color:var(--mut);font-weight:600}
+th:first-child,td:first-child{text-align:left}
+td.k{color:var(--red);font-weight:600}
+h2{font:600 22px/1.2 Literata,Georgia,serif;margin:0 0 8px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.note{color:var(--mut);font-size:14px;max-width:70ch}
+</style>
+<section class="band" style="padding-top:0">
+<h2>Resonance peaks <button id="bCopy" type="button">Copy results</button></h2>
+<div style="overflow-x:auto"><table>
+<thead><tr><th>#</th><th>Frequency</th><th>Note</th><th>Level</th><th>× f0</th></tr></thead>
+<tbody id="tb"><tr><td colspan="5" style="text-align:left;color:var(--mut)">No data yet.</td></tr></tbody>
+</table></div>
+<p class="note">Live: updates continuously. Record 10 s and Load file: averaged spectrum over 10 seconds, f0 is the median of all voiced frames. "× f0" shows the ratio to the fundamental — a whole number means a harmonic. Microphone needs permission. Works offline after the first load.</p>
+</section>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const NOTES=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+let ac=null,stream=null,an=null,src=null,proc=null,raf=0,mode='idle',hold=null,recBuf=[],recN=0,recT0=0,last=null;
+const RECSEC=10;
+
+const msg=(t,e)=>{$('msg').textContent=t;$('msg').className=e?'err':''};
+const note=f=>{if(!(f>0))return null;const n=12*Math.log2(f/440)+69,r=Math.round(n);return{name:NOTES[(r%12+12)%12]+(Math.floor(r/12)-1),c:Math.round((n-r)*100)}};
+const fmt=f=>f>=1000?(f/1000).toFixed(2)+' k':f.toFixed(f<100?1:0);
+
+/* FFT radix-2 in place */
+function fft(re,im){const n=re.length;for(let i=1,j=0;i<n;i++){let b=n>>1;for(;j&b;b>>=1)j^=b;j^=b;if(i<j){[re[i],re[j]]=[re[j],re[i]];[im[i],im[j]]=[im[j],im[i]]}}
+for(let len=2;len<=n;len<<=1){const a=-2*Math.PI/len,wr=Math.cos(a),wi=Math.sin(a);for(let i=0;i<n;i+=len){let cr=1,ci=0;for(let k=0;k<len/2;k++){const p=i+k,q=p+len/2,tr=re[q]*cr-im[q]*ci,ti=re[q]*ci+im[q]*cr;re[q]=re[p]-tr;im[q]=im[p]-ti;re[p]+=tr;im[p]+=ti;const t=cr*wr-ci*wi;ci=cr*wi+ci*wr;cr=t}}}}
+
+/* Welch averaged spectrum in dBFS */
+function welch(x,N=16384){const h=new Float32Array(N);let ws=0;for(let i=0;i<N;i++){h[i]=.5-.5*Math.cos(2*Math.PI*i/(N-1));ws+=h[i]}
+const P=new Float64Array(N/2);let cnt=0;const re=new Float64Array(N),im=new Float64Array(N);
+for(let s=0;s+N<=x.length;s+=N/2){for(let i=0;i<N;i++){re[i]=x[s+i]*h[i];im[i]=0}fft(re,im);for(let k=0;k<N/2;k++){const m=2*Math.hypot(re[k],im[k])/ws;P[k]+=m*m}cnt++}
+const d=new Float32Array(N/2);for(let k=0;k<N/2;k++)d[k]=10*Math.log10(P[k]/Math.max(cnt,1)+1e-14);return d}
+
+/* YIN pitch */
+function yin(b,sr,fmin=40,fmax=2000){const W=Math.floor(b.length/2),tMax=Math.min(W-1,Math.floor(sr/fmin)),tMin=Math.floor(sr/fmax);
+let rms=0;for(let i=0;i<b.length;i++)rms+=b[i]*b[i];rms=Math.sqrt(rms/b.length);if(rms<.003)return null;
+const d=new Float32Array(tMax+2);for(let t=1;t<=tMax+1;t++){let s=0;for(let i=0;i<W;i++){const v=b[i]-b[i+t];s+=v*v}d[t]=s}
+let run=0;d[0]=1;for(let t=1;t<=tMax+1;t++){run+=d[t];d[t]=run?d[t]*t/run:1}
+let tau=-1;for(let t=tMin;t<=tMax;t++){if(d[t]<.15){while(t+1<=tMax&&d[t+1]<d[t])t++;tau=t;break}}
+if(tau<0)return null;const a=d[tau-1],c=d[tau],e=d[tau+1],den=a-2*c+e,sh=den?(a-e)/(2*den):0;return{f:sr/(tau+sh),q:1-c}}
+
+/* resonance peaks from dB spectrum */
+function peaks(db,binHz,lo,hi,n){const out=[];let mx=-200;const i0=Math.max(2,Math.ceil(lo/binHz)),i1=Math.min(db.length-2,Math.floor(hi/binHz));
+for(let i=i0;i<=i1;i++)mx=Math.max(mx,db[i]);const floor=Math.max(mx-55,-100);
+for(let i=i0;i<=i1;i++){const v=db[i];if(v>floor&&v>db[i-1]&&v>=db[i+1]&&v>=db[i-2]&&v>=db[i+2]){const a=db[i-1],c=db[i+1],den=a-2*v+c,p=den?.5*(a-c)/den:0;out.push({f:(i+p)*binHz,db:v-.25*(a-c)*p})}}
+out.sort((x,y)=>y.db-x.db);const sel=[];for(const p of out){if(sel.every(s=>Math.abs(Math.log2(p.f/s.f))>.06))sel.push(p);if(sel.length>=n)break}return sel}
+
+/* drawing */
+const cv=$('cv'),fig=$('fig');
+const col=v=>getComputedStyle(document.body).getPropertyValue(v).trim()||'#888';
+function draw(){const r=fig.getBoundingClientRect(),dpr=devicePixelRatio||1,W=r.width,H=r.height;cv.width=W*dpr;cv.height=H*dpr;const g=cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,W,H);
+const [lo,hi]=$('range').value.split(',').map(Number),L=44,R=12,T=26,B=28,pw=W-L-R,ph=H-T-B,yMin=-110,yMax=0,small=W<520;
+const X=f=>L+pw*Math.log(f/lo)/Math.log(hi/lo),Y=d=>T+ph*(1-(Math.max(yMin,Math.min(yMax,d))-yMin)/(yMax-yMin));
+g.font='12px "IBM Plex Sans",sans-serif';g.strokeStyle=col('--line');g.fillStyle=col('--mut');g.lineWidth=1;
+for(let d=yMin+10;d<=yMax;d+=20){g.beginPath();g.moveTo(L,Y(d));g.lineTo(W-R,Y(d));g.stroke();g.textAlign='right';g.fillText(d,L-6,Y(d)+4)}
+const ticks=[20,50,100,200,500,1000,2000,5000,10000,20000].filter(f=>f>=lo&&f<=hi&&(!small||[100,1000,10000,50,500,5000].includes(f)||hi<=1000));
+g.textAlign='center';for(const f of ticks){g.beginPath();g.moveTo(X(f),T);g.lineTo(X(f),T+ph);g.stroke();g.fillText(f>=1000?f/1000+'k':f,X(f),H-9)}
+g.textAlign='left';g.fillText('dBFS',4,14);g.textAlign='right';g.fillText('Hz',W-R,H-9);
+if(!last)return;const {db,binHz,pk,f0}=last;
+const line=(arr,c,w,a)=>{g.globalAlpha=a;g.strokeStyle=c;g.lineWidth=w;g.beginPath();let st=0,px=-1;for(let i=1;i<arr.length;i++){const f=i*binHz;if(f<lo)continue;if(f>hi)break;const x=X(f);if(x-px<.5&&st)continue;px=x;const y=Y(arr[i]);st?g.lineTo(x,y):g.moveTo(x,y);st=1}g.stroke();g.globalAlpha=1};
+if(hold&&mode==='live')line(hold,col('--mut'),1,.45);
+g.save();g.beginPath();g.rect(L,T,pw,ph);g.clip();line(db,col('--blu'),1.6,1);
+if(f0&&f0>=lo&&f0<=hi){g.setLineDash([5,4]);g.strokeStyle=col('--blu');g.lineWidth=1.5;g.beginPath();g.moveTo(X(f0),T);g.lineTo(X(f0),T+ph);g.stroke();g.setLineDash([])}
+g.restore();
+if(f0&&f0>=lo&&f0<=hi){g.fillStyle=col('--blu');g.font='600 12px "IBM Plex Sans",sans-serif';g.textAlign=X(f0)>W-80?'right':'left';g.fillText('f0 '+fmt(f0)+' Hz',X(f0)+(g.textAlign==='left'?5:-5),T-8)}
+g.fillStyle=col('--red');g.font='600 11px "IBM Plex Sans",sans-serif';g.textAlign='center';const used=[];
+pk.forEach((p,i)=>{if(p.f<lo||p.f>hi)return;const x=X(p.f),y=Y(p.db)-4;g.beginPath();g.moveTo(x,y);g.lineTo(x-5,y-8);g.lineTo(x+5,y-8);g.closePath();g.fill();
+const lab=String(i+1),ly=y-12;if(used.every(u=>Math.abs(u.x-x)>14||Math.abs(u.y-ly)>13)&&ly>T+4){g.fillText(lab,x,ly);used.push({x,y:ly})}})}
+const ro=new ResizeObserver(draw);ro.observe(fig);matchMedia('(prefers-color-scheme:dark)').addEventListener('change',draw);
+new MutationObserver(draw).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+
+/* readouts */
+function show(res){last=res;const {pk,f0}=res;const n=note(f0);
+$('f0v').textContent=f0?fmt(f0):'—';$('notev').textContent=n?n.name:'—';$('centv').textContent=n?(n.c>=0?'+':'')+n.c+' cents':'';
+const top=pk[0];$('pkv').textContent=top?fmt(top.f):'—';$('lvv').textContent=res.lvl>-200?res.lvl.toFixed(0):'—';
+const byF=pk.map((p,i)=>({...p,i:i+1}));
+$('tb').innerHTML=byF.length?byF.map(p=>{const nn=note(p.f),ratio=f0?p.f/f0:0;return `<tr><td class="k">${p.i}</td><td>${p.f.toFixed(p.f<1000?1:0)} Hz</td><td>${nn?nn.name+' '+(nn.c>=0?'+':'')+nn.c+'¢':''}</td><td>${p.db.toFixed(1)} dB</td><td>${ratio?ratio.toFixed(2):'—'}</td></tr>`}).join(''):'<tr><td colspan="5" style="text-align:left;color:var(--mut)">No clear peaks. Signal too quiet?</td></tr>';
+draw()}
+
+/* analyse a full buffer (10 s record / file / demo) */
+async function analyse(x,sr,label){msg('Analysing '+label+'…');await new Promise(r=>setTimeout(r,30));
+const N=sr>60000?32768:16384,db=welch(x,N),binHz=sr/N,[lo,hi]=$('range').value.split(',').map(Number);
+const F=4096,fs=[];for(let s=0;s+F<=x.length;s+=F){const r=yin(x.subarray(s,s+F),sr,Math.max(30,lo),Math.min(2000,hi));if(r&&r.q>.8)fs.push(r.f)}
+fs.sort((a,b)=>a-b);const f0=fs.length>=3?fs[fs.length>>1]:null;
+let rms=0;for(let i=0;i<x.length;i++)rms+=x[i]*x[i];const lvl=10*Math.log10(rms/x.length+1e-20);
+const pk=peaks(db,binHz,lo,Math.min(hi,sr/2),+$('npk').value);hold=null;
+show({db,binHz,pk,f0,lvl,x,sr});msg(label+': '+(x.length/sr).toFixed(1)+' s analysed, '+fs.length+' voiced frames.'+(f0?'':' No stable pitch found.'))}
+
+/* mic */
+async function mic(){if(stream)return true;try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();await ac.resume();
+stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+src=ac.createMediaStreamSource(stream);an=ac.createAnalyser();an.fftSize=16384;an.smoothingTimeConstant=.6;src.connect(an);return true}
+catch(e){msg('Microphone blocked here ('+e.name+'). Record a clip with your phone recorder, then use Load audio file. Or open this page as a normal web page in Chrome.',1);return false}}
+function stopAll(){cancelAnimationFrame(raf);if(proc){proc.disconnect();proc=null}if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}mode='idle';$('bLive').classList.remove('on');$('bRec').classList.remove('on');$('bar').style.visibility='hidden'}
+function loop(){if(mode==='idle')return;const db=new Float32Array(an.frequencyBinCount);an.getFloatFrequencyData(db);
+if(!hold||hold.length!==db.length)hold=db.slice();for(let i=0;i<db.length;i++)hold[i]=Math.max(db[i],hold[i]-.4);
+const t=new Float32Array(an.fftSize);an.getFloatTimeDomainData(t);const [lo,hi]=$('range').value.split(',').map(Number);
+const r=yin(t.subarray(t.length-4096),ac.sampleRate,Math.max(30,lo),Math.min(2000,hi));let rms=0;for(let i=t.length-4096;i<t.length;i++)rms+=t[i]*t[i];
+const binHz=ac.sampleRate/an.fftSize;show({db,binHz,pk:peaks(db,binHz,lo,Math.min(hi,ac.sampleRate/2),+$('npk').value),f0:r&&r.q>.8?r.f:null,lvl:10*Math.log10(rms/4096+1e-20)});
+if(mode==='rec'){const el=(performance.now()-recT0)/1000;$('bar').firstChild.style.width=Math.min(100,el/RECSEC*100)+'%';msg('Recording… '+Math.max(0,RECSEC-el).toFixed(1)+' s left')}
+raf=requestAnimationFrame(loop)}
+
+$('bLive').onclick=async()=>{stopAll();if(!await mic())return;mode='live';hold=null;$('bLive').classList.add('on');msg('Live. Make a sound near the mic.');loop()};
+$('bRec').onclick=async()=>{stopAll();if(!await mic())return;mode='rec';$('bRec').classList.add('on');$('bar').style.visibility='visible';recBuf=[];recN=0;const sr=ac.sampleRate,need=sr*RECSEC;
+proc=ac.createScriptProcessor(4096,1,1);src.connect(proc);proc.connect(ac.destination);recT0=performance.now();
+proc.onaudioprocess=e=>{if(mode!=='rec')return;const d=e.inputBuffer.getChannelData(0);recBuf.push(d.slice());recN+=d.length;
+if(recN>=need){const x=new Float32Array(recN);let o=0;for(const c of recBuf){x.set(c,o);o+=c.length}stopAll();analyse(x.subarray(0,need),sr,'10 s recording')}};loop()};
+$('bStop').onclick=()=>{stopAll();msg('Stopped. Last reading is kept.')};
+$('file').onchange=async e=>{const f=e.target.files[0];if(!f)return;stopAll();msg('Decoding '+f.name+'…');
+try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();const buf=await ac.decodeAudioData(await f.arrayBuffer());const sr=buf.sampleRate,n=Math.min(buf.length,sr*RECSEC),x=new Float32Array(n);
+for(let c=0;c<buf.numberOfChannels;c++){const d=buf.getChannelData(c);for(let i=0;i<n;i++)x[i]+=d[i]/buf.numberOfChannels}
+analyse(x,sr,f.name+(buf.length>n?' (first 10 s)':''))}catch(err){msg('Cannot read this file. Try WAV, MP3 or M4A.',1)}e.target.value=''};
+$('range').onchange=$('npk').onchange=()=>{if(mode==='idle'&&last&&last.x)analyse(last.x,last.sr,'Re-analysed');else draw()};
+$('bCopy').onclick=async()=>{if(!last)return;const n=note(last.f0);const t=['Fundamental: '+(last.f0?last.f0.toFixed(2)+' Hz '+n.name+' '+n.c+' cents':'none'),...last.pk.map((p,i)=>`${i+1}. ${p.f.toFixed(1)} Hz  ${p.db.toFixed(1)} dB`+(last.f0?'  x'+(p.f/last.f0).toFixed(2):''))].join('\n');
+try{await navigator.clipboard.writeText(t);msg('Results copied.')}catch(e){msg('Copy blocked by this viewer.',1)}};
+
+/* demo signal: 110 Hz tone with body resonances at 420 and 1150 Hz */
+{const sr=44100,n=sr*3,x=new Float32Array(n),f0=110;const res=f=>1/Math.sqrt((1-(f/420)**2)**2+(f/420/4)**2)+.7/Math.sqrt((1-(f/1150)**2)**2+(f/1150/5)**2);
+let s=12345;const rnd=()=>(s=(s*16807)%2147483647)/2147483647-.5;
+for(let h=1;h<=40;h++){const f=f0*h;if(f>sr/2)break;const a=.05*res(f)/h;for(let i=0;i<n;i++)x[i]+=a*Math.sin(2*Math.PI*f*i/sr+h)}for(let i=0;i<n;i++)x[i]+=.002*rnd();
+const showDemo=async()=>{await analyse(x,sr,'Demo signal');msg('Demo signal shown (110 Hz tone, resonances near 420 Hz and 1.15 kHz). Press Live, Record 10 s or Load audio file.')};showDemo()}
+}
+</script>
+<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})</script>
+</body>
+</html>
