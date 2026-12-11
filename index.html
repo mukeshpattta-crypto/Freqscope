@@ -3,217 +3,511 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FreqScope</title>
+<meta name="claude:search" content="FreqScope is a frequency analyzer tool in a classic Windows 95 style window. It listens live through the microphone, records 10 seconds or opens an audio file, then shows the spectrum, fundamental frequency, harmonics, resonance peaks with Q, band energy and plain-language findings. It also has a spectrogram, a chromatic and instrument tuner, a tone and sweep generator with a resonance finder, A/B compare and a measurement log. Also called a spectrum analyzer, RTA, pitch detector or tuner.">
 <link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#0b4f8a">
+<meta name="theme-color" content="#000080">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<title>Frequency analyzer</title>
-<meta name="claude:search" content="A frequency analyzer that listens live through the microphone, records 10 seconds, or loads an audio file. It shows a log-scale spectrum, the fundamental frequency with note name, and a table of resonance peaks. Looks like a white lab instrument panel with a blue spectrum trace and red peak markers. Also called a spectrum analyzer, pitch detector or tuner.">
 <style>
-/* VOICE: precise lab instrument, calm, readable at a glance
-   IDEA: the front panel of a bench spectrum analyzer
-   PICTURE: the live spectrum trace with marked peaks and fundamental line
-   COLOUR and TYPE: white plate, ink, prussian trace, carmine peaks; Literata figures, Plex labels
-   LAYOUT: controls row, big readout, spectrum, peak table */
-:root{color-scheme:light dark;--bg:light-dark(#fff,#0f1217);--ink:light-dark(#10131a,#e8ebf1);--mut:light-dark(#5b6270,#98a0ae);--line:light-dark(#e3e6ec,#252a33);--pan:light-dark(#f5f6f9,#161a21);--blu:light-dark(#0b4f8a,#6fb0ee);--red:light-dark(#c1121f,#ff6b74)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+/* VOICE: a no-nonsense Windows 95 utility, dense but readable
+   IDEA: a bench spectrum analyzer packaged as a 1996 shareware program
+   PICTURE: black scope plot with green trace, red peak marks, yellow f0 line
+   COLOUR and TYPE: teal desktop, #c0c0c0 chrome, navy title bar; Tahoma/MS Sans Serif, system fallback
+   LAYOUT: title bar, menu, toolbar, tabs, plot + side readouts, status bar */
+:root{color-scheme:light;--face:#c0c0c0;--hi:#fff;--lt:#dfdfdf;--sh:#808080;--dk:#0a0a0a;--navy:#000080;--desk:#008080}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
-.band{padding:clamp(18px,3vw,40px) max(4vw,14px);max-width:1240px;margin:0 auto}
-h1{font:600 clamp(28px,4vw,40px)/1.05 Literata,Georgia,serif;margin:0 0 6px;text-wrap:balance}
-.fig{position:relative;min-height:340px}.fig>canvas{position:absolute;inset:0;width:100%;height:100%}
-.num{font-family:Literata,Georgia,serif;font-variant-numeric:tabular-nums}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%}
+body{background:var(--desk);color:#000;font:14px/1.35 Tahoma,"MS Sans Serif","Segoe UI",Verdana,Arial,sans-serif;overflow-x:clip;padding:max(env(safe-area-inset-top),0px) 0 0}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 <style>
-.ctl{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
-button,select,label.btn{font:600 16px "IBM Plex Sans",sans-serif;min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--pan);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;gap:8px}
-button.on{background:var(--blu);color:var(--bg);border-color:var(--blu)}
-button.rec{border-color:var(--red);color:var(--red)}button.rec.on{background:var(--red);color:var(--bg)}
-button:focus-visible,select:focus-visible,label.btn:focus-within{outline:3px solid var(--blu);outline-offset:2px}
-.dot{width:9px;height:9px;border-radius:50%;background:currentColor}
-.on .dot{animation:bl 1s infinite}@keyframes bl{50%{opacity:.2}}
-#msg{color:var(--mut);font-size:14px;min-height:21px}
-#msg.err{color:var(--red)}
-.bar{height:4px;background:var(--line);border-radius:2px;overflow:hidden;margin-top:6px;visibility:hidden}.bar i{display:block;height:100%;width:0;background:var(--red)}
+.out{background:var(--face);border:2px solid;border-color:var(--hi) var(--dk) var(--dk) var(--hi);box-shadow:inset -1px -1px var(--sh),inset 1px 1px var(--lt)}
+.in{border:2px solid;border-color:var(--sh) var(--hi) var(--hi) var(--sh);box-shadow:inset 1px 1px var(--dk)}
+.win{max-width:1240px;margin:0 auto;min-height:100%;display:flex;flex-direction:column;padding:3px}
+@media(min-width:900px){body{padding:16px}.win{min-height:auto}}
+.title{background:linear-gradient(90deg,var(--navy),#1084d0);color:#fff;font-weight:700;display:flex;align-items:center;gap:6px;padding:3px 3px 3px 5px;min-height:28px}
+.title .t{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tbtn{width:24px;height:22px;padding:0;font:700 13px Tahoma,sans-serif;min-height:0}
+.ico{width:18px;height:18px;flex:none}
+button,select,input{font:14px Tahoma,"MS Sans Serif",Verdana,sans-serif;color:#000}
+button{background:var(--face);border:2px solid;border-color:var(--hi) var(--dk) var(--dk) var(--hi);box-shadow:inset -1px -1px var(--sh),inset 1px 1px var(--lt);min-height:38px;padding:2px 12px;cursor:pointer}
+button:active,button.on{border-color:var(--dk) var(--hi) var(--hi) var(--dk);box-shadow:inset 1px 1px var(--sh),inset -1px -1px var(--lt);background:#d4d4d4}
+button.on{background-image:repeating-conic-gradient(#c0c0c0 0 25%,#fff 0 50%);background-size:2px 2px}
+button:focus-visible{outline:1px dotted #000;outline-offset:-5px}
+button:disabled{color:var(--sh);text-shadow:1px 1px #fff}
+select,input[type=number],input[type=text]{background:#fff;border:2px solid;border-color:var(--sh) var(--hi) var(--hi) var(--sh);box-shadow:inset 1px 1px var(--dk);min-height:34px;padding:2px 4px;font-size:16px}
+input[type=range]{accent-color:var(--navy);width:100%;min-height:34px}
+fieldset{border:2px groove #fff;margin:8px 0 0;padding:6px 8px 8px}
+legend{padding:0 4px}
 </style>
-<header class="band" style="padding-bottom:0">
-<h1>Frequency analyzer</h1>
-<div style="color:var(--mut)">Live spectrum, fundamental frequency and resonance peaks.</div>
-<div class="ctl">
-<button id="bLive" type="button"><span class="dot"></span>Live</button>
-<button id="bRec" class="rec" type="button"><span class="dot"></span>Record 10 s</button>
-<label class="btn">Load audio file<input id="file" type="file" accept="audio/*,video/*" hidden></label>
-<button id="bStop" type="button">Stop</button>
-<select id="range" aria-label="Frequency range">
-<option value="20,20000">20 Hz – 20 kHz</option>
-<option value="40,5000">Voice/instrument 40 Hz – 5 kHz</option>
-<option value="20,1000">Low 20 Hz – 1 kHz</option>
-</select>
-<select id="npk" aria-label="Number of peaks"><option>5</option><option selected>8</option><option>12</option></select>
+<div class="win out" id="win">
+<div class="title"><svg class="ico" viewBox="0 0 18 18"><rect width="18" height="18" fill="#000"/><path d="M1 14 L4 13 L6 4 L8 12 L10 8 L12 12 L14 10 L17 13" fill="none" stroke="#3f3" stroke-width="1.6"/></svg><span class="t">FreqScope - Frequency Analyzer</span><button class="tbtn" data-a="help" aria-label="Help">?</button></div>
+
+<style>
+.menubar{display:flex;flex-wrap:wrap;padding:2px 0;position:relative;z-index:20}
+.mi{position:relative}
+.mi>button{border:1px solid transparent;box-shadow:none;background:none;min-height:30px;padding:2px 10px}
+.mi>button[aria-expanded=true]{border-color:var(--sh) var(--hi) var(--hi) var(--sh)}
+.dd{position:absolute;left:0;top:100%;min-width:210px;display:none;padding:2px;z-index:30}
+.mi.open .dd{display:block}
+.dd button{display:flex;width:100%;border:0;box-shadow:none;background:none;text-align:left;min-height:36px;padding:4px 20px;justify-content:space-between;gap:16px}
+.dd button:hover,.dd button:focus{background:var(--navy);color:#fff}
+.dd hr{border:0;border-top:1px solid var(--sh);border-bottom:1px solid #fff;margin:3px 2px}
+.kb{opacity:.7}
+.toolbar{display:flex;flex-wrap:wrap;gap:3px;padding:4px 2px;border-top:1px solid var(--sh);border-bottom:1px solid #fff;box-shadow:0 -1px #fff,0 1px var(--sh)}
+.toolbar .sep{width:2px;border-left:1px solid var(--sh);border-right:1px solid #fff;margin:2px 3px}
+.toolbar button{padding:2px 10px;display:inline-flex;align-items:center;gap:6px}
+.g{font-size:12px;width:14px;text-align:center}
+.recbar{display:flex;align-items:center;gap:8px;padding:6px 4px}
+.prog{flex:1;height:22px;padding:2px;background:#fff}
+.prog i{display:block;height:100%;width:0;background:repeating-linear-gradient(90deg,var(--navy) 0 10px,transparent 10px 12px)}
+</style>
+<nav class="menubar" id="menubar">
+<div class="mi"><button aria-expanded="false"><u>F</u>ile</button><div class="dd out">
+<button data-a="open">Open audio file…</button><hr>
+<button data-a="savewav">Save recording (WAV)</button>
+<button data-a="savecsv">Save spectrum (CSV)</button>
+<button data-a="copy">Copy results</button></div></div>
+<div class="mi"><button aria-expanded="false"><u>M</u>easure</button><div class="dd out">
+<button data-a="live">Live<span class="kb">L</span></button>
+<button data-a="rec">Record 10 s<span class="kb">R</span></button>
+<button data-a="freeze">Freeze / resume<span class="kb">Space</span></button>
+<button data-a="stop">Stop<span class="kb">S</span></button><hr>
+<button data-a="find">Find resonances (sweep)</button>
+<button data-a="resethold">Reset peak hold</button>
+<button data-a="addlog">Add to log</button></div></div>
+<div class="mi"><button aria-expanded="false"><u>V</u>iew</button><div class="dd out">
+<button data-a="tab:spec">Spectrum</button><button data-a="tab:sg">Spectrogram</button><button data-a="tab:tun">Tuner</button>
+<button data-a="tab:gen">Generator</button><button data-a="tab:cmp">Compare A/B</button><button data-a="tab:log">Log</button><hr>
+<button data-a="logx">Log / linear frequency axis</button></div></div>
+<div class="mi"><button aria-expanded="false"><u>T</u>ools</button><div class="dd out">
+<button data-a="storeA">Store current as A</button><button data-a="clearA">Clear A</button><hr>
+<button data-a="settings">Settings…</button></div></div>
+<div class="mi"><button aria-expanded="false"><u>H</u>elp</button><div class="dd out">
+<button data-a="help">How to use</button><button data-a="about">About FreqScope</button></div></div>
+</nav>
+<div class="toolbar">
+<button data-a="live" id="tbLive"><span class="g" style="color:#080">&#9654;&#xFE0E;</span>Live</button>
+<button data-a="rec" id="tbRec"><span class="g" style="color:#c00">&#9679;&#xFE0E;</span>Rec 10 s</button>
+<button data-a="freeze" id="tbFrz"><span class="g">&#10074;&#10074;</span>Freeze</button>
+<button data-a="stop"><span class="g">&#9632;&#xFE0E;</span>Stop</button>
+<span class="sep"></span>
+<button data-a="open">Open…</button>
+<button data-a="storeA">Store A</button>
+<button data-a="addlog">+ Log</button>
 </div>
-<div id="msg" role="status"></div>
-<div class="bar" id="bar"><i></i></div>
-</header>
+<div class="recbar" id="recbar" hidden><span id="recTxt">Recording…</span><div class="prog in"><i id="recP"></i></div></div>
 
 <style>
-.read{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-top:14px}
-.read>div{background:var(--pan);padding:12px 16px}
-.read small{display:block;color:var(--mut);font-size:13px}
-.read b{font:600 clamp(30px,6vw,48px)/1.1 Literata,Georgia,serif;font-variant-numeric:tabular-nums;white-space:nowrap}
-.read span{font-size:20px;white-space:nowrap}
-#f0v{color:var(--blu)}
+.tabs{display:flex;flex-wrap:wrap;gap:0;padding:6px 4px 0;position:relative;z-index:1}
+.tab{border-bottom:0;min-height:34px;margin-right:-2px;padding:2px 12px;box-shadow:inset -1px 0 var(--sh),inset 1px 1px var(--lt);border-radius:3px 3px 0 0;position:relative;top:2px}
+.tab[aria-selected=true]{top:0;min-height:38px;z-index:2;background:var(--face);border-color:var(--hi) var(--dk) var(--face) var(--hi);padding-bottom:6px}
+.tab:active{border-color:var(--hi) var(--dk) var(--face) var(--hi)}
+.body{margin:0 4px 4px;padding:8px;flex:1}
+.plot{position:relative;height:clamp(240px,46vh,460px);background:#000;touch-action:none}
+.plot canvas{position:absolute;inset:0;width:100%;height:100%}
+.split{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:8px;align-items:start}
+@media(max-width:820px){.split{grid-template-columns:minmax(0,1fr)}}
+.rd{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.lcd{background:#000;color:#3f3;padding:4px 7px;font-family:"Lucida Console","Courier New",monospace}
+.lcd small{display:block;color:#9c9;font:12px Tahoma,sans-serif}
+.lcd b{font-size:clamp(20px,4.6vw,26px);font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
+.lcd b.y{color:#ff0}
+#ins{margin:0;padding:0 0 0 18px;font-size:14px}#ins li{margin:3px 0}
+.tw{background:#fff;overflow:auto;max-height:320px}
+table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
+th{background:var(--face);font-weight:400;text-align:left;padding:3px 8px;position:sticky;top:0;border:1px solid;border-color:#fff var(--sh) var(--sh) #fff;white-space:nowrap}
+td{padding:4px 8px;white-space:nowrap;border-bottom:1px solid #eee}
+td.n{text-align:right}
+.ty-r{color:#c00;font-weight:700}.ty-h{color:#00a}.ty-m{color:#a60;font-weight:700}
+.bands{display:grid;gap:4px}
+.bd{display:grid;grid-template-columns:118px minmax(0,1fr) 48px;align-items:center;gap:6px;font-size:13px}
+.bd .prog{height:18px}
+.bd span:last-child{text-align:right;font-variant-numeric:tabular-nums}
+.row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0}
+.hint{font-size:13px;color:#333}
 </style>
-<section class="band" style="padding-top:0">
-<div class="read">
-<div><small>Fundamental (f0)</small><b id="f0v">—</b> <span>Hz</span></div>
-<div><small>Note</small><b id="notev">—</b> <span id="centv"></span></div>
-<div><small>Strongest peak</small><b id="pkv">—</b> <span>Hz</span></div>
-<div><small>Level</small><b id="lvv">—</b> <span>dBFS</span></div>
+<div class="tabs" role="tablist" id="tabs">
+<button class="tab out" role="tab" data-t="spec" aria-selected="true">Spectrum</button>
+<button class="tab out" role="tab" data-t="sg">Spectrogram</button>
+<button class="tab out" role="tab" data-t="tun">Tuner</button>
+<button class="tab out" role="tab" data-t="gen">Generator</button>
+<button class="tab out" role="tab" data-t="cmp">Compare</button>
+<button class="tab out" role="tab" data-t="log">Log</button>
 </div>
+<div class="body out">
+
+<section id="t-spec">
+<div class="split">
+<div><div class="plot in" id="pSpec"><canvas id="cSpec"></canvas></div>
+<div class="hint" id="srcLine" style="margin-top:4px">Demo signal shown: 110 Hz tone with body resonances. Press Live, Rec 10 s or Open.</div></div>
+<div>
+<div class="rd">
+<div class="lcd in"><small>Fundamental f0</small><b class="y" id="rF0">---</b></div>
+<div class="lcd in"><small>Note</small><b id="rNote">---</b></div>
+<div class="lcd in"><small>Strongest peak</small><b id="rPk">---</b></div>
+<div class="lcd in"><small>Level dBFS</small><b id="rLvl">---</b></div>
+<div class="lcd in"><small>THD (tones)</small><b id="rThd">---</b></div>
+<div class="lcd in"><small>Brightness</small><b id="rCen">---</b></div>
+</div>
+<fieldset><legend>Findings</legend><ul id="ins"><li>No data yet.</li></ul></fieldset>
+</div>
+</div>
+<fieldset><legend>Peaks (tap a row to mark it)</legend>
+<div class="tw in"><table><thead><tr><th>#</th><th>Freq Hz</th><th>Note</th><th>Level dB</th><th>Q</th><th>× f0</th><th>Type</th><th>λ/2 m</th></tr></thead><tbody id="tPk"></tbody></table></div></fieldset>
+<fieldset><legend>Energy by band</legend><div class="bands" id="bands"></div></fieldset>
+</section>
+
+<section id="t-sg" hidden>
+<div class="plot in" id="pSg"><canvas id="cSg"></canvas></div>
+<div class="row hint"><span>Time →, frequency ↑ (log). Colour: black (quiet) → blue → red → yellow → white (loud).</span></div>
 </section>
 
 <style>
-.plot{border:1px solid var(--line);border-radius:10px;background:var(--bg);overflow:hidden}
-.leg{display:flex;flex-wrap:wrap;gap:16px;font-size:13px;color:var(--mut);margin-top:8px}
-.leg i{display:inline-block;width:18px;height:3px;vertical-align:middle;margin-right:6px}
+.tun{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:10px}
+@media(max-width:700px){.tun{grid-template-columns:minmax(0,1fr)}}
+.gauge{position:relative;height:clamp(200px,38vh,320px);background:#f4f1e4}
+.gauge canvas{position:absolute;inset:0;width:100%;height:100%}
+.big{font:700 clamp(54px,14vw,86px)/1 Tahoma,sans-serif;text-align:center}
+.lamp{width:30px;height:30px;border-radius:50%;background:#300;display:inline-block;vertical-align:middle;box-shadow:inset 2px 2px 4px #0008}
+.lamp.ok{background:#3f3;box-shadow:0 0 10px #3f3,inset 2px 2px 4px #0004}
 </style>
-<section class="band" style="padding-top:0">
-<div class="plot fig" id="fig"><canvas id="cv"></canvas></div>
-<div class="leg"><span><i style="background:var(--blu)"></i>Spectrum</span><span><i style="background:var(--mut);opacity:.5"></i>Peak hold</span><span><i style="background:var(--red)"></i>Resonance peaks</span><span><i style="border-top:2px dashed var(--blu);height:0"></i>Fundamental</span></div>
+<section id="t-tun" hidden>
+<div class="row"><label>Instrument <select id="tInst"><option value="chr">Chromatic</option><option value="gtr">Guitar (E A D G B E)</option><option value="bass">Bass (E A D G)</option><option value="uke">Ukulele (G C E A)</option><option value="vln">Violin (G D A E)</option></select></label>
+<button data-a="live">&#9654;&#xFE0E; Start listening</button></div>
+<div class="tun">
+<div class="gauge in"><canvas id="cTun"></canvas></div>
+<div class="out" style="padding:10px;text-align:center">
+<div class="big" id="tNote">--</div>
+<div id="tTarget" style="min-height:20px">Target: --</div>
+<div class="lcd in" style="margin:8px 0"><small>Frequency</small><b class="y" id="tHz">--- Hz</b></div>
+<div><span class="lamp" id="tLamp"></span> <span id="tCents">± -- cents</span></div>
+</div></div>
+<p class="hint">Green lamp = within ±5 cents. Reference A4 is set in Tools → Settings.</p>
 </section>
 
-<style>
-table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
-th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
-th{font-size:13px;color:var(--mut);font-weight:600}
-th:first-child,td:first-child{text-align:left}
-td.k{color:var(--red);font-weight:600}
-h2{font:600 22px/1.2 Literata,Georgia,serif;margin:0 0 8px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
-.note{color:var(--mut);font-size:14px;max-width:70ch}
-</style>
-<section class="band" style="padding-top:0">
-<h2>Resonance peaks <button id="bCopy" type="button">Copy results</button></h2>
-<div style="overflow-x:auto"><table>
-<thead><tr><th>#</th><th>Frequency</th><th>Note</th><th>Level</th><th>× f0</th></tr></thead>
-<tbody id="tb"><tr><td colspan="5" style="text-align:left;color:var(--mut)">No data yet.</td></tr></tbody>
-</table></div>
-<p class="note">Live: updates continuously. Record 10 s and Load file: averaged spectrum over 10 seconds, f0 is the median of all voiced frames. "× f0" shows the ratio to the fundamental — a whole number means a harmonic. Microphone needs permission. Works offline after the first load.</p>
+<section id="t-gen" hidden>
+<div class="row"><label>Waveform <select id="gWave"><option>sine</option><option>square</option><option>triangle</option><option>sawtooth</option><option value="white">white noise</option><option value="pink">pink noise</option></select></label>
+<label>Freq Hz <input type="number" id="gF" value="440" min="10" max="22000" step="0.1" style="width:110px"></label></div>
+<input type="range" id="gFs" min="0" max="1000" value="0" aria-label="Frequency slider">
+<div class="row" id="gPre"></div>
+<label class="row">Level <input type="range" id="gL" min="-50" max="0" value="-18" style="flex:1;width:auto"><span id="gLv" style="width:70px">-18 dBFS</span></label>
+<div class="row"><button id="gPlay">&#9654;&#xFE0E; Play</button><button id="gStop">&#9632;&#xFE0E; Stop</button>
+<label>Sweep <select id="gDur"><option value="5">5 s</option><option value="10" selected>10 s</option><option value="20">20 s</option></select></label>
+<button id="gSweep">Play sweep</button></div>
+<fieldset><legend>Resonance finder</legend>
+<p class="hint" style="margin:0 0 6px">Plays a sine sweep through the speaker and holds the loudest level per frequency from the mic. Peaks show resonances of the room, the speaker or an object near the mic.</p>
+<button data-a="find">Find resonances</button>
+<p class="hint"><b>CAUTION:</b> Start at a low level. High levels at low frequencies can damage small speakers.</p>
+</fieldset>
 </section>
+
+<section id="t-cmp" hidden>
+<div class="row"><button data-a="storeA">Store current as A</button><button data-a="clearA">Clear A</button><span class="hint" id="cA">A: empty</span></div>
+<div class="plot in" id="pCmp" style="height:clamp(200px,34vh,340px)"><canvas id="cCmp"></canvas></div>
+<p class="hint">Curve = current (B) minus A, smoothed to 1/6 octave. Above 0 = louder now.</p>
+<fieldset><legend>Band difference</legend><div class="tw in"><table><thead><tr><th>Band</th><th>A dB</th><th>B dB</th><th>B − A</th></tr></thead><tbody id="tCmp"></tbody></table></div></fieldset>
+<fieldset><legend>Main changes</legend><ul id="cIns" style="margin:0;padding-left:18px"><li>Store a measurement as A, then measure again.</li></ul></fieldset>
+</section>
+
+<section id="t-log" hidden>
+<div class="row"><button data-a="addlog">+ Add current</button><button id="lCopy">Copy CSV</button><button id="lSave">Save CSV</button><button id="lClear">Clear log</button></div>
+<div class="tw in" style="max-height:60vh"><table><thead><tr><th>Time</th><th>Source</th><th>f0 Hz</th><th>Note</th><th>Level</th><th>Top peaks Hz</th><th></th></tr></thead><tbody id="tLog"></tbody></table></div>
+<p class="hint">The log stays on this device only.</p>
+</section>
+</div>
+
+<style>
+.status{display:flex;gap:3px;padding:2px;font-size:13px}
+.status span{padding:2px 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#st1{flex:1}#st3{flex:1.4}
+@media(max-width:560px){#st2{display:none}}
+.modal[hidden]{display:none}.modal{position:fixed;inset:0;background:#0004;display:flex;align-items:center;justify-content:center;z-index:50;padding:10px}
+.dlg{width:min(460px,100%);max-height:90vh;min-height:0;display:flex;flex-direction:column}
+.dlgb{padding:12px;overflow:auto}
+.dlgf{display:flex;justify-content:flex-end;gap:6px;padding:0 12px 12px}
+.dlgf button{min-width:90px}
+.fr{display:grid;grid-template-columns:150px minmax(0,1fr);gap:6px;align-items:center;margin:6px 0}
+</style>
+<div class="status"><span class="in" id="st1">Ready</span><span class="in" id="st2">--</span><span class="in" id="st3">Tap the plot to read a frequency</span></div>
+</div>
+
+<div class="modal" id="dlg" hidden><div class="win out dlg" role="dialog" aria-modal="true" aria-labelledby="dlgT"><div class="title"><span class="t" id="dlgT">FreqScope</span><button class="tbtn" id="dlgX" aria-label="Close">×</button></div><div class="dlgb" id="dlgB"></div><div class="dlgf" id="dlgF"></div></div></div>
+<input type="file" id="file" accept="audio/*,video/*" hidden>
 
 <script>
 {
 const $=id=>document.getElementById(id);
 const NOTES=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
-let ac=null,stream=null,an=null,src=null,proc=null,raf=0,mode='idle',hold=null,recBuf=[],recN=0,recT0=0,last=null;
-const RECSEC=10;
+const BANDS=[['Sub bass',20,60],['Bass',60,250],['Low mids',250,500],['Mids',500,2000],['Upper mids',2000,4000],['Presence',4000,6000],['Brilliance',6000,20000]];
+const DEF={fft:16384,smooth:.6,a4:440,cal:0,thr:50,lo:20,hi:20000,logx:true,wA:false,npk:10,hum:50,fileSec:30};
+let S={...DEF};try{Object.assign(S,JSON.parse(localStorage.getItem('fs_set')||'{}'))}catch(e){}
+const saveS=()=>{try{localStorage.setItem('fs_set',JSON.stringify(S))}catch(e){}};
+let LOG=[];try{LOG=JSON.parse(localStorage.getItem('fs_log')||'[]')}catch(e){}
+const saveLog=()=>{try{localStorage.setItem('fs_log',JSON.stringify(LOG.slice(0,300)))}catch(e){}};
+const embedded=(()=>{try{return window.self!==window.top}catch(e){return true}})();
 
-const msg=(t,e)=>{$('msg').textContent=t;$('msg').className=e?'err':''};
-const note=f=>{if(!(f>0))return null;const n=12*Math.log2(f/440)+69,r=Math.round(n);return{name:NOTES[(r%12+12)%12]+(Math.floor(r/12)-1),c:Math.round((n-r)*100)}};
-const fmt=f=>f>=1000?(f/1000).toFixed(2)+' k':f.toFixed(f<100?1:0);
+let ac=null,stream=null,an=null,src=null,proc=null,raf=0,live=false,frozen=false,rec=null,R=null,hold=null,refA=null,cur=null,tab='spec',lastA=0,lastP=0,f0Hist=[],sgBuf=null,sgCtx=null,sweepCb=null,selPk=-1;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const st=(t)=>{$('st1').textContent=t};
+const noteOf=(f,a4=S.a4)=>{if(!(f>0))return null;const n=12*Math.log2(f/a4)+69,r=Math.round(n);return{name:NOTES[(r%12+12)%12]+(Math.floor(r/12)-1),c:Math.round((n-r)*100),midi:r}};
+const fmtF=f=>!(f>0)?'---':f>=10000?(f/1000).toFixed(1)+'k':f>=1000?(f/1000).toFixed(2)+'k':f.toFixed(f<100?2:1);
+const aW=f=>{const f2=f*f,r=148693636*f2*f2/((f2+424.36)*Math.sqrt((f2+11599.29)*(f2+544496.41))*(f2+148693636));return 20*Math.log10(r)+2};
 
-/* FFT radix-2 in place */
-function fft(re,im){const n=re.length;for(let i=1,j=0;i<n;i++){let b=n>>1;for(;j&b;b>>=1)j^=b;j^=b;if(i<j){[re[i],re[j]]=[re[j],re[i]];[im[i],im[j]]=[im[j],im[i]]}}
-for(let len=2;len<=n;len<<=1){const a=-2*Math.PI/len,wr=Math.cos(a),wi=Math.sin(a);for(let i=0;i<n;i+=len){let cr=1,ci=0;for(let k=0;k<len/2;k++){const p=i+k,q=p+len/2,tr=re[q]*cr-im[q]*ci,ti=re[q]*ci+im[q]*cr;re[q]=re[p]-tr;im[q]=im[p]-ti;re[p]+=tr;im[p]+=ti;const t=cr*wr-ci*wi;ci=cr*wi+ci*wr;cr=t}}}}
-
-/* Welch averaged spectrum in dBFS */
-function welch(x,N=16384){const h=new Float32Array(N);let ws=0;for(let i=0;i<N;i++){h[i]=.5-.5*Math.cos(2*Math.PI*i/(N-1));ws+=h[i]}
-const P=new Float64Array(N/2);let cnt=0;const re=new Float64Array(N),im=new Float64Array(N);
-for(let s=0;s+N<=x.length;s+=N/2){for(let i=0;i<N;i++){re[i]=x[s+i]*h[i];im[i]=0}fft(re,im);for(let k=0;k<N/2;k++){const m=2*Math.hypot(re[k],im[k])/ws;P[k]+=m*m}cnt++}
-const d=new Float32Array(N/2);for(let k=0;k<N/2;k++)d[k]=10*Math.log10(P[k]/Math.max(cnt,1)+1e-14);return d}
-
-/* YIN pitch */
-function yin(b,sr,fmin=40,fmax=2000){const W=Math.floor(b.length/2),tMax=Math.min(W-1,Math.floor(sr/fmin)),tMin=Math.floor(sr/fmax);
-let rms=0;for(let i=0;i<b.length;i++)rms+=b[i]*b[i];rms=Math.sqrt(rms/b.length);if(rms<.003)return null;
+/* ---------- DSP ---------- */
+function fft(re,im){const n=re.length;for(let i=1,j=0;i<n;i++){let b=n>>1;for(;j&b;b>>=1)j^=b;j^=b;if(i<j){let t=re[i];re[i]=re[j];re[j]=t;t=im[i];im[i]=im[j];im[j]=t}}
+for(let len=2;len<=n;len<<=1){const a=-2*Math.PI/len,wr=Math.cos(a),wi=Math.sin(a),h=len>>1;for(let i=0;i<n;i+=len){let cr=1,ci=0;for(let k=0;k<h;k++){const p=i+k,q=p+h,tr=re[q]*cr-im[q]*ci,ti=re[q]*ci+im[q]*cr;re[q]=re[p]-tr;im[q]=im[p]-ti;re[p]+=tr;im[p]+=ti;const t=cr*wr-ci*wi;ci=cr*wi+ci*wr;cr=t}}}}
+const hann=N=>{const h=new Float64Array(N);let s=0;for(let i=0;i<N;i++){h[i]=.5-.5*Math.cos(2*Math.PI*i/(N-1));s+=h[i]}return{h,s}};
+function welch(x,N){while(N>x.length&&N>1024)N>>=1;const {h,s}=hann(N),P=new Float64Array(N/2),re=new Float64Array(N),im=new Float64Array(N);let c=0;
+for(let o=0;o+N<=x.length;o+=N/2){for(let i=0;i<N;i++){re[i]=x[o+i]*h[i];im[i]=0}fft(re,im);for(let k=0;k<N/2;k++){const m=2*Math.hypot(re[k],im[k])/s;P[k]+=m*m}c++}
+const d=new Float32Array(N/2);for(let k=0;k<N/2;k++)d[k]=10*Math.log10(P[k]/Math.max(c,1)+1e-14);return{db:d,N}}
+function yin(b,sr,fmin,fmax){const W=b.length>>1,tMax=Math.min(W-2,Math.floor(sr/fmin)),tMin=Math.max(2,Math.floor(sr/fmax));
+let e=0;for(let i=0;i<b.length;i++)e+=b[i]*b[i];if(Math.sqrt(e/b.length)<.002)return null;
 const d=new Float32Array(tMax+2);for(let t=1;t<=tMax+1;t++){let s=0;for(let i=0;i<W;i++){const v=b[i]-b[i+t];s+=v*v}d[t]=s}
 let run=0;d[0]=1;for(let t=1;t<=tMax+1;t++){run+=d[t];d[t]=run?d[t]*t/run:1}
 let tau=-1;for(let t=tMin;t<=tMax;t++){if(d[t]<.15){while(t+1<=tMax&&d[t+1]<d[t])t++;tau=t;break}}
-if(tau<0)return null;const a=d[tau-1],c=d[tau],e=d[tau+1],den=a-2*c+e,sh=den?(a-e)/(2*den):0;return{f:sr/(tau+sh),q:1-c}}
+if(tau<0)return null;const a=d[tau-1],c=d[tau],z=d[tau+1],den=a-2*c+z,sh=den?(a-z)/(2*den):0;return{f:sr/(tau+sh),q:1-c}}
 
-/* resonance peaks from dB spectrum */
-function peaks(db,binHz,lo,hi,n){const out=[];let mx=-200;const i0=Math.max(2,Math.ceil(lo/binHz)),i1=Math.min(db.length-2,Math.floor(hi/binHz));
-for(let i=i0;i<=i1;i++)mx=Math.max(mx,db[i]);const floor=Math.max(mx-55,-100);
-for(let i=i0;i<=i1;i++){const v=db[i];if(v>floor&&v>db[i-1]&&v>=db[i+1]&&v>=db[i-2]&&v>=db[i+2]){const a=db[i-1],c=db[i+1],den=a-2*v+c,p=den?.5*(a-c)/den:0;out.push({f:(i+p)*binHz,db:v-.25*(a-c)*p})}}
-out.sort((x,y)=>y.db-x.db);const sel=[];for(const p of out){if(sel.every(s=>Math.abs(Math.log2(p.f/s.f))>.06))sel.push(p);if(sel.length>=n)break}return sel}
+/* prepare displayed dB: calibration + optional A-weighting */
+function prep(db,binHz){const o=new Float32Array(db.length);for(let i=0;i<db.length;i++){let v=db[i];if(!isFinite(v))v=-160;o[i]=v+S.cal+(S.wA&&i?aW(i*binHz):0)}return o}
 
-/* drawing */
-const cv=$('cv'),fig=$('fig');
-const col=v=>getComputedStyle(document.body).getPropertyValue(v).trim()||'#888';
-function draw(){const r=fig.getBoundingClientRect(),dpr=devicePixelRatio||1,W=r.width,H=r.height;cv.width=W*dpr;cv.height=H*dpr;const g=cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,W,H);
-const [lo,hi]=$('range').value.split(',').map(Number),L=44,R=12,T=26,B=28,pw=W-L-R,ph=H-T-B,yMin=-110,yMax=0,small=W<520;
-const X=f=>L+pw*Math.log(f/lo)/Math.log(hi/lo),Y=d=>T+ph*(1-(Math.max(yMin,Math.min(yMax,d))-yMin)/(yMax-yMin));
-g.font='12px "IBM Plex Sans",sans-serif';g.strokeStyle=col('--line');g.fillStyle=col('--mut');g.lineWidth=1;
-for(let d=yMin+10;d<=yMax;d+=20){g.beginPath();g.moveTo(L,Y(d));g.lineTo(W-R,Y(d));g.stroke();g.textAlign='right';g.fillText(d,L-6,Y(d)+4)}
-const ticks=[20,50,100,200,500,1000,2000,5000,10000,20000].filter(f=>f>=lo&&f<=hi&&(!small||[100,1000,10000,50,500,5000].includes(f)||hi<=1000));
-g.textAlign='center';for(const f of ticks){g.beginPath();g.moveTo(X(f),T);g.lineTo(X(f),T+ph);g.stroke();g.fillText(f>=1000?f/1000+'k':f,X(f),H-9)}
-g.textAlign='left';g.fillText('dBFS',4,14);g.textAlign='right';g.fillText('Hz',W-R,H-9);
-if(!last)return;const {db,binHz,pk,f0}=last;
-const line=(arr,c,w,a)=>{g.globalAlpha=a;g.strokeStyle=c;g.lineWidth=w;g.beginPath();let st=0,px=-1;for(let i=1;i<arr.length;i++){const f=i*binHz;if(f<lo)continue;if(f>hi)break;const x=X(f);if(x-px<.5&&st)continue;px=x;const y=Y(arr[i]);st?g.lineTo(x,y):g.moveTo(x,y);st=1}g.stroke();g.globalAlpha=1};
-if(hold&&mode==='live')line(hold,col('--mut'),1,.45);
-g.save();g.beginPath();g.rect(L,T,pw,ph);g.clip();line(db,col('--blu'),1.6,1);
-if(f0&&f0>=lo&&f0<=hi){g.setLineDash([5,4]);g.strokeStyle=col('--blu');g.lineWidth=1.5;g.beginPath();g.moveTo(X(f0),T);g.lineTo(X(f0),T+ph);g.stroke();g.setLineDash([])}
+/* full analysis of one spectrum */
+function analyse(db,binHz,f0){const nyq=binHz*db.length,lo=Math.max(S.lo,binHz*3),hi=Math.min(S.hi,nyq-binHz*3),i0=Math.ceil(lo/binHz),i1=Math.floor(hi/binHz);
+let mx=-300,Pt=0,Pf=0;for(let i=i0;i<=i1;i++){if(db[i]>mx)mx=db[i];const p=10**(db[i]/10);Pt+=p;Pf+=p*i*binHz}
+const floor=mx-S.thr,cand=[];
+for(let i=Math.max(i0,2);i<=i1;i++){const v=db[i];if(v<floor||!(v>db[i-1]&&v>=db[i+1]&&v>=db[i-2]&&v>=db[i+2]))continue;
+const w=Math.max(3,Math.round(i*.06));let mL=v,mR=v;for(let k=1;k<=w;k++){if(i-k>=0)mL=Math.min(mL,db[i-k]);if(i+k<db.length)mR=Math.min(mR,db[i+k])}
+const prom=v-Math.max(mL,mR);if(prom<6)continue;
+const a=db[i-1],c=db[i+1],den=a-2*v+c,p=den?.5*(a-c)/den:0,f=(i+p)*binHz,lv=v-.25*(a-c)*p;
+let l=i;while(l>0&&db[l]>lv-3)l--;let r=i;while(r<db.length-1&&db[r]>lv-3)r++;
+const fl=(l+(db[l+1]-(lv-3))/Math.max(1e-6,db[l+1]-db[l]))*binHz,fr=(r-(db[r-1]-(lv-3))/Math.max(1e-6,db[r-1]-db[r]))*binHz,bw=Math.max(binHz,fr-fl);
+cand.push({f,db:lv,q:f/bw,prom})}
+cand.sort((x,y)=>y.db-x.db);const pk=[];for(const c of cand){if(pk.every(s=>Math.abs(Math.log2(c.f/s.f))>.04))pk.push(c);if(pk.length>=S.npk)break}
+let harm=0;for(const p of pk){p.type='Resonance';p.cls='r';
+if(f0){const n=Math.round(p.f/f0);if(n>=1&&n<=60&&Math.abs(p.f-n*f0)<Math.max(binHz*1.5,.03*f0)){p.type=n===1?'Fundamental':'Harmonic '+n;p.cls='h';p.h=n;harm++;continue}}
+const k=Math.round(p.f/S.hum);if(k>=1&&k<=6&&Math.abs(p.f-k*S.hum)<1.5+binHz){p.type='Mains hum';p.cls='m'}}
+let form=[];if(f0){const pw=f=>{const c=Math.round(f/binHz);let m=-300;for(let j=c-2;j<=c+2;j++)if(j>0&&j<db.length)m=Math.max(m,db[j]);return m},N=Math.min(60,Math.floor(hi/f0)),env=[];for(let n=1;n<=N;n++)env[n]=pw(n*f0);
+for(let n=2;n<=N-1;n++){const e=env[n];if(e<floor||!(e>=env[n-1]&&e>=env[n+1]))continue;const L=Math.min(env[n-1],env[n-2]??env[n-1]),Rr=Math.min(env[n+1],env[n+2]??env[n+1]);if(e-Math.max(L,Rr)>=3)form.push({n,f:n*f0,db:e})}
+for(const p of pk)if(p.h&&form.some(x=>x.n===p.h)){p.type='Resonance (H'+p.h+')';p.cls='r'}}
+let thd=null;if(f0&&f0*2<hi){const pw=f=>{const c=Math.round(f/binHz);let m=-300;for(let j=c-2;j<=c+2;j++)if(j>0&&j<db.length)m=Math.max(m,db[j]);return 10**(m/10)};
+const p1=pw(f0);let ph=0;for(let n=2;n<=10&&n*f0<nyq-binHz*3;n++)ph+=pw(n*f0);thd=100*Math.sqrt(ph/p1)}
+const bands=BANDS.map(([nm,a,b])=>{let p=0;for(let i=Math.ceil(a/binHz);i<=Math.min(db.length-1,Math.floor(b/binHz));i++)p+=10**(db[i]/10);return{nm,a,b,p,dB:10*Math.log10(p+1e-20)}});
+const tot=bands.reduce((s,b)=>s+b.p,0)||1;bands.forEach(b=>b.pc=100*b.p/tot);
+if(thd!=null&&pk[0]&&pk[0].h!==1)thd=null;
+return{pk,harm,thd,form,cen:Pf/(Pt||1),bands,mx}}
+
+function findings(R,A){const o=[],f0=R.f0,n=noteOf(f0);
+if(R.clip)o.push('<b>WARNING:</b> Clipping found. Move the mic away or lower the volume.');
+if(R.lvl<-65)o.push('Signal is very quiet ('+R.lvl.toFixed(0)+' dBFS). Move the mic closer to the source.');
+if(f0)o.push(`Pitch: <b>${f0.toFixed(2)} Hz</b> (${n.name} ${n.c>=0?'+':''}${n.c} cents). ${A.harm} harmonic peak(s) found${A.harm>=3?' → tonal sound (voice or instrument).':'.'}`);
+else o.push('No stable pitch. The sound is noise-like, too complex or too short.');
+const res=A.pk.filter(p=>p.cls==='r');
+if(A.form&&A.form.length)o.push(`Resonance zones (formants): <b>${A.form.map(x=>fmtF(x.f)+' Hz').join(', ')}</b>. These boost the harmonics near them → body, vocal or room resonance.`);
+if(res.length){const p=res[0];o.push(`Strongest resonance: <b>${p.f.toFixed(1)} Hz</b>`+(p.h?` (boosts harmonic ${p.h}).`:`, Q ${p.q.toFixed(1)}. Not in the harmonic series → body, room or structure resonance.`)+` To reduce it: EQ cut at ${p.f.toFixed(0)} Hz, Q ${p.h?'2–4':Math.min(20,p.q).toFixed(1)}, -3 to -6 dB.`+(p.f<300?` Possible room mode: λ/2 = ${(343/(2*p.f)).toFixed(2)} m.`:''))}
+const nar=A.pk.filter(p=>p.q>30&&p.cls!=='h');if(nar.length)o.push(`Very narrow peak (Q ${nar[0].q.toFixed(0)}) at ${nar[0].f.toFixed(0)} Hz: ringing, whistle or feedback risk.`);
+if(A.pk.some(p=>p.cls==='m'))o.push(`Mains hum (${S.hum} Hz family) found. Examine cables, grounding and power adapters.`);
+const top=[...A.bands].sort((a,b)=>b.pc-a.pc)[0];
+o.push(`Tonal balance: <b>${A.cen<700?'dark / bassy':A.cen<2500?'balanced':'bright'}</b> (centroid ${fmtF(A.cen)} Hz). Most energy in ${top.nm} (${top.pc.toFixed(0)} %).`);
+if(A.thd!=null&&f0)o.push(`THD ${A.thd.toFixed(1)} % (meaningful for a steady single tone only).`);
+return o}
+
+/* ---------- plots ---------- */
+function fit(cv){const r=cv.parentElement.getBoundingClientRect(),d=devicePixelRatio||1;if(cv.width!==Math.round(r.width*d)||cv.height!==Math.round(r.height*d)){cv.width=Math.round(r.width*d);cv.height=Math.round(r.height*d)}const g=cv.getContext('2d');g.setTransform(d,0,0,d,0,0);return{g,W:r.width,H:r.height}}
+const fmap=(W,L,R)=>{const lo=S.lo,hi=S.hi;return S.logx?{x:f=>L+(W-L-R)*Math.log(f/lo)/Math.log(hi/lo),f:x=>lo*Math.pow(hi/lo,(x-L)/(W-L-R))}:{x:f=>L+(W-L-R)*(f-lo)/(hi-lo),f:x=>lo+(hi-lo)*(x-L)/(W-L-R)}};
+function grid(g,W,H,M,yMin,yMax,yStep,yLab){const small=W<520;g.font='11px Tahoma,sans-serif';g.lineWidth=1;g.strokeStyle='#063';g.fillStyle='#8c8';
+const Y=v=>M.T+(H-M.T-M.B)*(1-(v-yMin)/(yMax-yMin));for(let v=Math.ceil(yMin/yStep)*yStep;v<=yMax;v+=yStep){g.beginPath();g.moveTo(M.L,Y(v)+.5);g.lineTo(W-M.R,Y(v)+.5);g.stroke();g.textAlign='right';g.fillText(v,M.L-4,Y(v)+4)}
+const F=fmap(W,M.L,M.R);let ticks=S.logx?[20,50,100,200,500,1000,2000,5000,10000,20000]:[];if(!S.logx){const st=[100,200,500,1000,2000,5000][Math.min(5,Math.floor(Math.log10((S.hi-S.lo)/5)*1.5))];for(let f=Math.ceil(S.lo/st)*st;f<=S.hi;f+=st)ticks.push(f)}
+ticks=ticks.filter(f=>f>=S.lo&&f<=S.hi);if(small&&S.logx)ticks=ticks.filter(f=>![20,200,2000,20000].includes(f)||S.hi/S.lo<60);
+g.textAlign='center';let lx=-99;for(const f of ticks){const x=Math.round(F.x(f))+.5;g.beginPath();g.moveTo(x,M.T);g.lineTo(x,H-M.B);g.stroke();if(x-lx>34){g.fillText(f>=1000?f/1000+'k':f,x,H-6);lx=x}}
+g.textAlign='left';g.fillText(yLab,3,11);return{Y,F}}
+function trace(g,db,binHz,F,Y,color,w,M,W){g.strokeStyle=color;g.lineWidth=w;g.beginPath();let st=0,px=-9;const n=db.length;
+for(let i=1;i<n;i++){const f=i*binHz;if(f<S.lo)continue;if(f>S.hi)break;const x=F.x(f);if(x-px<.6&&st){continue}px=x;const y=Y(db[i]);st?g.lineTo(x,y):g.moveTo(x,y);st=1}g.stroke()}
+const SM={L:38,R:8,T:16,B:20};
+function drawSpec(){const cv=$('cSpec'),{g,W,H}=fit(cv);g.clearRect(0,0,W,H);const yMax=10+S.cal,yMin=-120+S.cal;const {Y,F}=grid(g,W,H,SM,yMin,yMax,20,'dB');if(!R)return;
+g.save();g.beginPath();g.rect(SM.L,SM.T,W-SM.L-SM.R,H-SM.T-SM.B);g.clip();
+if(refA&&Math.abs(refA.binHz-R.binHz)<1e9)trace(g,refA.db,refA.binHz,F,Y,'#0cf',1.2,SM,W);
+if(hold&&live)trace(g,hold,R.binHz,F,Y,'#777',1,SM,W);
+trace(g,R.db,R.binHz,F,Y,'#3f3',1.5,SM,W);
+if(R.f0&&R.f0>=S.lo&&R.f0<=S.hi){g.setLineDash([4,3]);g.strokeStyle='#ff0';g.beginPath();g.moveTo(F.x(R.f0),SM.T);g.lineTo(F.x(R.f0),H-SM.B);g.stroke();g.setLineDash([])}
 g.restore();
-if(f0&&f0>=lo&&f0<=hi){g.fillStyle=col('--blu');g.font='600 12px "IBM Plex Sans",sans-serif';g.textAlign=X(f0)>W-80?'right':'left';g.fillText('f0 '+fmt(f0)+' Hz',X(f0)+(g.textAlign==='left'?5:-5),T-8)}
-g.fillStyle=col('--red');g.font='600 11px "IBM Plex Sans",sans-serif';g.textAlign='center';const used=[];
-pk.forEach((p,i)=>{if(p.f<lo||p.f>hi)return;const x=X(p.f),y=Y(p.db)-4;g.beginPath();g.moveTo(x,y);g.lineTo(x-5,y-8);g.lineTo(x+5,y-8);g.closePath();g.fill();
-const lab=String(i+1),ly=y-12;if(used.every(u=>Math.abs(u.x-x)>14||Math.abs(u.y-ly)>13)&&ly>T+4){g.fillText(lab,x,ly);used.push({x,y:ly})}})}
-const ro=new ResizeObserver(draw);ro.observe(fig);matchMedia('(prefers-color-scheme:dark)').addEventListener('change',draw);
-new MutationObserver(draw).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+if(R.f0&&R.f0>=S.lo&&R.f0<=S.hi){g.fillStyle='#ff0';g.font='bold 11px Tahoma,sans-serif';const x=F.x(R.f0);g.textAlign=x>W-70?'right':'left';g.fillText('f0 '+fmtF(R.f0),x+(x>W-70?-4:4),SM.T-4)}
+const used=[];g.font='bold 11px Tahoma,sans-serif';g.textAlign='center';
+(R.A?R.A.pk:[]).forEach((p,i)=>{if(p.f<S.lo||p.f>S.hi)return;const x=F.x(p.f),y=Math.max(SM.T+12,Y(p.db)-3);g.fillStyle=i===selPk?'#fff':p.cls==='h'?'#69f':p.cls==='m'?'#fa0':'#f33';
+g.beginPath();g.moveTo(x,y);g.lineTo(x-4,y-7);g.lineTo(x+4,y-7);g.closePath();g.fill();const ly=y-9;if(used.every(u=>Math.abs(u.x-x)>13||Math.abs(u.y-ly)>12)){g.fillText(i+1,x,ly);used.push({x,y:ly})}});
+if(cur&&cur.cv==='cSpec'){const f=F.f(cur.x);if(f>=S.lo&&f<=S.hi){const x=F.x(f),i=Math.round(f/R.binHz),v=R.db[i];g.strokeStyle='#fff';g.setLineDash([2,2]);g.beginPath();g.moveTo(x+.5,SM.T);g.lineTo(x+.5,H-SM.B);g.stroke();g.setLineDash([]);const n=noteOf(f);$('st3').textContent=`${f.toFixed(1)} Hz · ${n?n.name+' '+(n.c>=0?'+':'')+n.c+'¢':''} · ${v!=null?v.toFixed(1)+' dB':''}`}}}
 
-/* readouts */
-function show(res){last=res;const {pk,f0}=res;const n=note(f0);
-$('f0v').textContent=f0?fmt(f0):'—';$('notev').textContent=n?n.name:'—';$('centv').textContent=n?(n.c>=0?'+':'')+n.c+' cents':'';
-const top=pk[0];$('pkv').textContent=top?fmt(top.f):'—';$('lvv').textContent=res.lvl>-200?res.lvl.toFixed(0):'—';
-const byF=pk.map((p,i)=>({...p,i:i+1}));
-$('tb').innerHTML=byF.length?byF.map(p=>{const nn=note(p.f),ratio=f0?p.f/f0:0;return `<tr><td class="k">${p.i}</td><td>${p.f.toFixed(p.f<1000?1:0)} Hz</td><td>${nn?nn.name+' '+(nn.c>=0?'+':'')+nn.c+'¢':''}</td><td>${p.db.toFixed(1)} dB</td><td>${ratio?ratio.toFixed(2):'—'}</td></tr>`}).join(''):'<tr><td colspan="5" style="text-align:left;color:var(--mut)">No clear peaks. Signal too quiet?</td></tr>';
-draw()}
+const cmap=t=>{t=Math.max(0,Math.min(1,t));const k=[[0,0,0],[0,0,140],[120,0,170],[230,0,40],[255,170,0],[255,255,120],[255,255,255]];const p=t*(k.length-1),i=Math.min(k.length-2,Math.floor(p)),u=p-i;return k[i].map((c,j)=>c+(k[i+1][j]-c)*u)};
+function sgInit(){sgBuf=document.createElement('canvas');sgBuf.width=480;sgBuf.height=256;sgCtx=sgBuf.getContext('2d');sgCtx.fillStyle='#000';sgCtx.fillRect(0,0,480,256)}
+function sgCol(db,binHz,x){const H=256,img=sgCtx.createImageData(1,H),lo=S.lo,hi=S.hi;for(let y=0;y<H;y++){const f=S.logx?lo*Math.pow(hi/lo,1-(y+.5)/H):hi-(hi-lo)*(y+.5)/H,i=Math.min(db.length-1,Math.max(1,Math.round(f/binHz)));const [r,g,b]=cmap((db[i]+110-S.cal)/95);img.data.set([r,g,b,255],y*4)}sgCtx.putImageData(img,x,0)}
+function sgPush(db,binHz){if(!sgBuf)sgInit();sgCtx.drawImage(sgBuf,-1,0);sgCol(db,binHz,479)}
+function sgFromBuffer(x,sr){sgInit();const N=4096,{h}=hann(N),cols=480,hop=Math.max(1,Math.floor((x.length-N)/cols)),re=new Float64Array(N),im=new Float64Array(N),d=new Float32Array(N/2);
+for(let c=0;c<cols;c++){const o=c*hop;if(o+N>x.length)break;for(let i=0;i<N;i++){re[i]=x[o+i]*h[i];im[i]=0}fft(re,im);for(let k=0;k<N/2;k++)d[k]=20*Math.log10(4*Math.hypot(re[k],im[k])/N+1e-9);sgCol(d,sr/N,c)}}
+function drawSg(){const cv=$('cSg'),{g,W,H}=fit(cv);g.fillStyle='#000';g.fillRect(0,0,W,H);const M={L:38,R:8,T:8,B:8};if(sgBuf){g.imageSmoothingEnabled=true;g.drawImage(sgBuf,M.L,M.T,W-M.L-M.R,H-M.T-M.B)}
+g.font='11px Tahoma,sans-serif';g.fillStyle='#8c8';g.textAlign='right';const ph=H-M.T-M.B;for(const f of [50,100,200,500,1000,2000,5000,10000,20000]){if(f<S.lo||f>S.hi)continue;const t=S.logx?Math.log(f/S.lo)/Math.log(S.hi/S.lo):(f-S.lo)/(S.hi-S.lo),y=M.T+ph*(1-t);g.fillText(f>=1000?f/1000+'k':f,M.L-4,y+4);g.fillRect(M.L-3,y,3,1)}}
 
-/* analyse a full buffer (10 s record / file / demo) */
-async function analyse(x,sr,label){msg('Analysing '+label+'…');await new Promise(r=>setTimeout(r,30));
-const N=sr>60000?32768:16384,db=welch(x,N),binHz=sr/N,[lo,hi]=$('range').value.split(',').map(Number);
-const F=4096,fs=[];for(let s=0;s+F<=x.length;s+=F){const r=yin(x.subarray(s,s+F),sr,Math.max(30,lo),Math.min(2000,hi));if(r&&r.q>.8)fs.push(r.f)}
-fs.sort((a,b)=>a-b);const f0=fs.length>=3?fs[fs.length>>1]:null;
-let rms=0;for(let i=0;i<x.length;i++)rms+=x[i]*x[i];const lvl=10*Math.log10(rms/x.length+1e-20);
-const pk=peaks(db,binHz,lo,Math.min(hi,sr/2),+$('npk').value);hold=null;
-show({db,binHz,pk,f0,lvl,x,sr});msg(label+': '+(x.length/sr).toFixed(1)+' s analysed, '+fs.length+' voiced frames.'+(f0?'':' No stable pitch found.'))}
+/* tuner */
+const INST={gtr:[40,45,50,55,59,64],bass:[28,33,38,43],uke:[67,60,64,69],vln:[55,62,69,76]};
+let tunC=0;
+function drawTun(){const cv=$('cTun'),{g,W,H}=fit(cv);g.clearRect(0,0,W,H);const cx=W/2,cy=H*.92,r=Math.min(W*.45,H*.8);
+g.lineWidth=2;g.strokeStyle='#000';g.beginPath();g.arc(cx,cy,r,Math.PI*1.2,Math.PI*1.8);g.stroke();
+g.strokeStyle='#2a2';g.lineWidth=10;g.beginPath();g.arc(cx,cy,r-8,Math.PI*1.5-.06,Math.PI*1.5+.06);g.stroke();
+g.font='12px Tahoma,sans-serif';g.fillStyle='#000';g.textAlign='center';
+for(let c=-50;c<=50;c+=10){const a=Math.PI*1.5+c/50*Math.PI*.3,big=c%50===0||c===0;g.lineWidth=big?2:1;g.strokeStyle='#000';g.beginPath();g.moveTo(cx+Math.cos(a)*(r-(big?18:12)),cy+Math.sin(a)*(r-(big?18:12)));g.lineTo(cx+Math.cos(a)*r,cy+Math.sin(a)*r);g.stroke();if(c%25===0||c===0)g.fillText((c>0?'+':'')+c,cx+Math.cos(a)*(r+14),cy+Math.sin(a)*(r+14)+4)}
+g.fillText('cents',cx,cy-r*.35);const a=Math.PI*1.5+Math.max(-55,Math.min(55,tunC))/50*Math.PI*.3;g.strokeStyle='#c00';g.lineWidth=3;g.beginPath();g.moveTo(cx,cy);g.lineTo(cx+Math.cos(a)*(r-4),cy+Math.sin(a)*(r-4));g.stroke();g.fillStyle='#000';g.beginPath();g.arc(cx,cy,6,0,7);g.fill()}
+function updTun(f0){const ins=$('tInst').value;if(!f0){$('tLamp').className='lamp';return}
+let n=noteOf(f0),c=n.c,tgt=n.name,m=n.midi;if(ins!=='chr'){const mm=12*Math.log2(f0/S.a4)+69;const s=INST[ins].reduce((b,x)=>Math.abs(x-mm)<Math.abs(b-mm)?x:b);m=s;c=Math.round((mm-s)*100);tgt=NOTES[s%12]+(Math.floor(s/12)-1)}
+tunC+=(c-tunC)*.35;$('tNote').textContent=tgt;$('tHz').textContent=f0.toFixed(2)+' Hz';$('tTarget').textContent='Target: '+(S.a4*2**((m-69)/12)).toFixed(2)+' Hz'+(ins!=='chr'?' (string)':'');
+$('tCents').textContent=(c>=0?'+':'')+c+' cents'+(Math.abs(c)<5?' · in tune':c<0?' · tune up':' · tune down');$('tLamp').className='lamp'+(Math.abs(c)<5?' ok':'')}
 
-/* mic */
-async function mic(){if(stream)return true;try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();await ac.resume();
+/* compare */
+function smooth6(db,binHz){const o=new Float32Array(db.length),P=new Float64Array(db.length+1);for(let i=0;i<db.length;i++)P[i+1]=P[i]+10**(db[i]/10);for(let i=1;i<db.length;i++){const a=Math.max(1,Math.floor(i/1.06)),b=Math.min(db.length-1,Math.ceil(i*1.06));o[i]=10*Math.log10((P[b+1]-P[a])/(b-a+1)+1e-20)}return o}
+const at=(db,binHz,f)=>db[Math.max(1,Math.min(db.length-1,Math.round(f/binHz)))];
+function drawCmp(){const cv=$('cCmp'),{g,W,H}=fit(cv);g.clearRect(0,0,W,H);const {Y,F}=grid(g,W,H,SM,-30,30,10,'Δ dB');
+$('cA').textContent=refA?'A: '+refA.label:'A: empty';if(!refA||!R){$('tCmp').innerHTML='';return}
+const a=smooth6(refA.db,refA.binHz),b=smooth6(R.db,R.binHz);g.strokeStyle='#fff';g.beginPath();g.moveTo(SM.L,Y(0));g.lineTo(W-SM.R,Y(0));g.stroke();
+g.strokeStyle='#0cf';g.lineWidth=1.6;g.beginPath();let s=0;for(let x=SM.L;x<=W-SM.R;x+=2){const f=F.f(x);const d=Math.max(-30,Math.min(30,at(b,R.binHz,f)-at(a,refA.binHz,f)));s?g.lineTo(x,Y(d)):g.moveTo(x,Y(d));s=1}g.stroke()}
+function cmpTable(){if(!refA||!R||!R.A)return;const bA=refA.A.bands,bB=R.A.bands;$('tCmp').innerHTML=bA.map((x,i)=>{const d=bB[i].dB-x.dB;return`<tr><td>${x.nm}</td><td class="n">${x.dB.toFixed(1)}</td><td class="n">${bB[i].dB.toFixed(1)}</td><td class="n" style="color:${d>3?'#c00':d<-3?'#00a':'#000'}">${d>0?'+':''}${d.toFixed(1)}</td></tr>`}).join('');
+const ch=bA.map((x,i)=>({nm:x.nm,d:bB[i].dB-x.dB})).filter(x=>Math.abs(x.d)>=3).sort((p,q)=>Math.abs(q.d)-Math.abs(p.d)).slice(0,3);
+const fA=refA.f0,fB=R.f0;const l=ch.map(x=>`${x.nm}: ${x.d>0?'+':''}${x.d.toFixed(1)} dB (${x.d>0?'louder':'quieter'} now)`);if(fA&&fB)l.push(`Pitch moved ${(1200*Math.log2(fB/fA)).toFixed(0)} cents (${fA.toFixed(1)} → ${fB.toFixed(1)} Hz).`);
+$('cIns').innerHTML=(l.length?l:['No band changed by 3 dB or more.']).map(x=>'<li>'+esc(x)+'</li>').join('')}
+
+/* ---------- panels ---------- */
+function panels(){if(!R)return;const A=R.A,n=noteOf(R.f0);$('rF0').textContent=R.f0?fmtF(R.f0)+' Hz':'---';$('rNote').textContent=n?n.name+' '+(n.c>=0?'+':'')+n.c+'¢':'---';
+$('rPk').textContent=A.pk[0]?fmtF(A.pk[0].f)+' Hz':'---';$('rLvl').textContent=R.lvl>-150?R.lvl.toFixed(1):'---';$('rThd').textContent=A.thd!=null&&R.f0?A.thd.toFixed(1)+' %':'---';$('rCen').textContent=fmtF(A.cen)+' Hz';
+$('tPk').innerHTML=A.pk.length?A.pk.map((p,i)=>{const nn=noteOf(p.f);return`<tr data-i="${i}" style="${i===selPk?'background:#000080;color:#fff':''}"><td>${i+1}</td><td class="n">${p.f.toFixed(p.f<1000?1:0)}</td><td>${nn.name} ${nn.c>=0?'+':''}${nn.c}¢</td><td class="n">${p.db.toFixed(1)}</td><td class="n">${p.q.toFixed(1)}</td><td class="n">${R.f0?(p.f/R.f0).toFixed(2):'—'}</td><td class="ty-${p.cls}">${p.type}</td><td class="n">${p.f<1000?(343/(2*p.f)).toFixed(2):'—'}</td></tr>`}).join(''):'<tr><td colspan="8">No clear peaks found.</td></tr>';
+$('bands').innerHTML=A.bands.map(b=>`<div class="bd"><span>${b.nm} <small>${b.a<1000?b.a:b.a/1000+'k'}–${b.b<1000?b.b:b.b/1000+'k'}</small></span><div class="prog in"><i style="width:${Math.min(100,b.pc).toFixed(1)}%"></i></div><span>${b.pc.toFixed(0)} %</span></div>`).join('');
+$('ins').innerHTML=findings(R,A).map(x=>'<li>'+x+'</li>').join('');
+$('st2').textContent=(R.sr/1000).toFixed(1)+' kHz · '+R.binHz.toFixed(2)+' Hz/bin'+(S.wA?' · A-wt':'');cmpTable()}
+function redraw(){if(tab==='spec')drawSpec();else if(tab==='sg')drawSg();else if(tab==='tun')drawTun();else if(tab==='cmp')drawCmp()}
+
+/* set result from a whole buffer */
+async function fromBuffer(x,sr,label){st('Analysing '+label+'…');await new Promise(r=>setTimeout(r,20));
+const {db:raw,N}=welch(x,S.fft*(sr>60000?2:1)),binHz=sr/N,db=prep(raw,binHz);
+const F=4096,step=Math.max(F,Math.floor((x.length-F)/160)),fs=[];for(let o=0;o+F<=x.length;o+=step){const r=yin(x.subarray(o,o+F),sr,Math.max(30,S.lo),Math.min(4000,S.hi));if(r&&r.q>.8)fs.push(r.f)}
+fs.sort((a,b)=>a-b);const f0=fs.length>=3?fs[fs.length>>1]:null;let e=0,pk=0;for(let i=0;i<x.length;i++){e+=x[i]*x[i];const a=Math.abs(x[i]);if(a>pk)pk=a}
+R={db,binHz,sr,f0,lvl:10*Math.log10(e/x.length+1e-20)+S.cal,clip:pk>=.99,x,src:label,t:Date.now()};R.A=analyse(db,binHz,f0);selPk=-1;hold=null;
+sgFromBuffer(x,sr);panels();redraw();updTun(f0);$('srcLine').textContent=label+' · '+(x.length/sr).toFixed(1)+' s · '+fs.length+' voiced frames';st('Done: '+label)}
+
+/* ---------- audio ---------- */
+function ctx(){if(!ac)ac=new (window.AudioContext||window.webkitAudioContext)();if(ac.state!=='running')ac.resume();return ac}
+async function mic(){if(stream){an.fftSize=S.fft;an.smoothingTimeConstant=S.smooth;return true}try{ctx();
 stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
-src=ac.createMediaStreamSource(stream);an=ac.createAnalyser();an.fftSize=16384;an.smoothingTimeConstant=.6;src.connect(an);return true}
-catch(e){msg('Microphone blocked here ('+e.name+'). Record a clip with your phone recorder, then use Load audio file. Or open this page as a normal web page in Chrome.',1);return false}}
-function stopAll(){cancelAnimationFrame(raf);if(proc){proc.disconnect();proc=null}if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}mode='idle';$('bLive').classList.remove('on');$('bRec').classList.remove('on');$('bar').style.visibility='hidden'}
-function loop(){if(mode==='idle')return;const db=new Float32Array(an.frequencyBinCount);an.getFloatFrequencyData(db);
-if(!hold||hold.length!==db.length)hold=db.slice();for(let i=0;i<db.length;i++)hold[i]=Math.max(db[i],hold[i]-.4);
-const t=new Float32Array(an.fftSize);an.getFloatTimeDomainData(t);const [lo,hi]=$('range').value.split(',').map(Number);
-const r=yin(t.subarray(t.length-4096),ac.sampleRate,Math.max(30,lo),Math.min(2000,hi));let rms=0;for(let i=t.length-4096;i<t.length;i++)rms+=t[i]*t[i];
-const binHz=ac.sampleRate/an.fftSize;show({db,binHz,pk:peaks(db,binHz,lo,Math.min(hi,ac.sampleRate/2),+$('npk').value),f0:r&&r.q>.8?r.f:null,lvl:10*Math.log10(rms/4096+1e-20)});
-if(mode==='rec'){const el=(performance.now()-recT0)/1000;$('bar').firstChild.style.width=Math.min(100,el/RECSEC*100)+'%';msg('Recording… '+Math.max(0,RECSEC-el).toFixed(1)+' s left')}
-raf=requestAnimationFrame(loop)}
+src=ac.createMediaStreamSource(stream);an=ac.createAnalyser();an.fftSize=S.fft;an.smoothingTimeConstant=S.smooth;an.minDecibels=-140;src.connect(an);return true}
+catch(e){dialog('Microphone','<p>The microphone is not available ('+esc(e.name)+').</p><p>1. Allow the microphone for this site in the browser settings.</p><p>2. In the Claude viewer the microphone is blocked. Use the installed app, or record a clip and use File → Open.</p>');return false}}
+function stopMic(){live=false;frozen=false;cancelAnimationFrame(raf);if(proc){proc.disconnect();proc=null}rec=null;$('recbar').hidden=true;if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}tbState()}
+function tbState(){$('tbLive').classList.toggle('on',live&&!rec);$('tbRec').classList.toggle('on',!!rec);$('tbFrz').classList.toggle('on',frozen)}
+function loop(t){if(!live)return;raf=requestAnimationFrame(loop);if(frozen)return;
+const raw=new Float32Array(an.frequencyBinCount);an.getFloatFrequencyData(raw);const binHz=ac.sampleRate/an.fftSize,db=prep(raw,binHz);
+if(!hold||hold.length!==db.length)hold=db.slice();else for(let i=0;i<db.length;i++)hold[i]=Math.max(db[i],hold[i]-(sweepCb?0:.3));
+if(tab==='sg')sgPush(db,binHz);
+if(t-lastA>60){lastA=t;const td=new Float32Array(an.fftSize);an.getFloatTimeDomainData(td);const b=td.subarray(td.length-4096);
+const r=yin(b,ac.sampleRate,Math.max(30,S.lo),Math.min(4000,S.hi));f0Hist.push(r&&r.q>.8?r.f:0);if(f0Hist.length>5)f0Hist.shift();
+const v=f0Hist.filter(x=>x).sort((a,b)=>a-b),f0=v.length>=3?v[v.length>>1]:null;let e=0,pk=0;for(let i=0;i<b.length;i++){e+=b[i]*b[i];pk=Math.max(pk,Math.abs(b[i]))}
+R={db,binHz,sr:ac.sampleRate,f0,lvl:10*Math.log10(e/b.length+1e-20)+S.cal,clip:pk>=.99,src:sweepCb?'Sweep':'Live',t:Date.now()};R.A=analyse(sweepCb?hold:db,binHz,f0);
+if(tab==='tun')updTun(f0);if(t-lastP>250){lastP=t;panels()}}else if(R)R.db=db;
+if(rec){const el=(performance.now()-rec.t0)/1000;$('recP').style.width=Math.min(100,el*10)+'%';$('recTxt').textContent='Recording… '+Math.max(0,10-el).toFixed(1)+' s'}
+redraw()}
+async function goLive(){if(sweepCb)return;if(!await mic())return;live=true;frozen=false;hold=null;f0Hist=[];lastA=0;st('Live - listening');tbState();cancelAnimationFrame(raf);raf=requestAnimationFrame(loop)}
+async function goRec(){if(!await mic())return;if(proc)proc.disconnect();live=true;frozen=false;hold=null;const sr=ac.sampleRate,need=sr*10;rec={buf:[],n:0,t0:performance.now()};$('recbar').hidden=false;tbState();st('Recording 10 s…');
+proc=ac.createScriptProcessor(4096,1,1);const z=ac.createGain();z.gain.value=0;src.connect(proc);proc.connect(z);z.connect(ac.destination);
+proc.onaudioprocess=e=>{if(!rec)return;const d=e.inputBuffer.getChannelData(0);rec.buf.push(d.slice());rec.n+=d.length;if(rec.n>=need){const x=new Float32Array(rec.n);let o=0;for(const c of rec.buf){x.set(c,o);o+=c.length}stopMic();fromBuffer(x.subarray(0,need),sr,'Recording '+new Date().toLocaleTimeString()).then(()=>addLog(true))}};
+cancelAnimationFrame(raf);raf=requestAnimationFrame(loop)}
 
-$('bLive').onclick=async()=>{stopAll();if(!await mic())return;mode='live';hold=null;$('bLive').classList.add('on');msg('Live. Make a sound near the mic.');loop()};
-$('bRec').onclick=async()=>{stopAll();if(!await mic())return;mode='rec';$('bRec').classList.add('on');$('bar').style.visibility='visible';recBuf=[];recN=0;const sr=ac.sampleRate,need=sr*RECSEC;
-proc=ac.createScriptProcessor(4096,1,1);src.connect(proc);proc.connect(ac.destination);recT0=performance.now();
-proc.onaudioprocess=e=>{if(mode!=='rec')return;const d=e.inputBuffer.getChannelData(0);recBuf.push(d.slice());recN+=d.length;
-if(recN>=need){const x=new Float32Array(recN);let o=0;for(const c of recBuf){x.set(c,o);o+=c.length}stopAll();analyse(x.subarray(0,need),sr,'10 s recording')}};loop()};
-$('bStop').onclick=()=>{stopAll();msg('Stopped. Last reading is kept.')};
-$('file').onchange=async e=>{const f=e.target.files[0];if(!f)return;stopAll();msg('Decoding '+f.name+'…');
-try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();const buf=await ac.decodeAudioData(await f.arrayBuffer());const sr=buf.sampleRate,n=Math.min(buf.length,sr*RECSEC),x=new Float32Array(n);
+/* generator */
+let gen=null;const PRE=[50,100,250,440,1000,4000,10000];
+$('gPre').innerHTML=PRE.map(f=>`<button data-f="${f}">${f>=1000?f/1000+'k':f}</button>`).join('');
+const f2s=f=>Math.round(1000*Math.log(f/20)/Math.log(1000)),s2f=v=>20*Math.pow(1000,v/1000);
+function noiseBuf(kind){const sr=ac.sampleRate,b=ac.createBuffer(1,sr*2,sr),d=b.getChannelData(0);let b0=0,b1=0,b2=0,b3=0,b4=0,b5=0,b6=0;for(let i=0;i<d.length;i++){const w=Math.random()*2-1;if(kind==='white'){d[i]=w*.5;continue}
+b0=.99886*b0+w*.0555179;b1=.99332*b1+w*.0750759;b2=.969*b2+w*.153852;b3=.8665*b3+w*.3104856;b4=.55*b4+w*.5329522;b5=-.7616*b5-w*.016898;d[i]=(b0+b1+b2+b3+b4+b5+b6+w*.5362)*.11;b6=w*.115926}return b}
+function genStop(){if(gen){try{gen.s.stop()}catch(e){}gen.g.disconnect();gen=null}$('gPlay').classList.remove('on');$('gSweep').classList.remove('on')}
+function genPlay(sweep){ctx();genStop();const w=$('gWave').value,g=ac.createGain();g.gain.value=10**($('gL').value/20);g.connect(ac.destination);let s;
+if(!sweep&&(w==='white'||w==='pink')){s=ac.createBufferSource();s.buffer=noiseBuf(w);s.loop=true}else{s=ac.createOscillator();s.type=sweep?'sine':w;s.frequency.value=sweep?Math.max(20,S.lo):+$('gF').value}
+s.connect(g);s.start();gen={s,g};if(sweep){const d=+$('gDur').value,t=ac.currentTime,top=Math.min(S.hi,16000);s.frequency.setValueAtTime(Math.max(20,S.lo),t);s.frequency.exponentialRampToValueAtTime(top,t+d);g.gain.setValueAtTime(g.gain.value,t+d-.05);g.gain.linearRampToValueAtTime(0,t+d);s.stop(t+d+.05);s.onended=()=>{genStop();if(sweepCb){const cb=sweepCb;sweepCb=null;cb()}};$('gSweep').classList.add('on');st('Sweep '+d+' s…')}
+else $('gPlay').classList.add('on')}
+async function findRes(){if(!await mic())return;live=true;frozen=false;hold=null;f0Hist=[];cancelAnimationFrame(raf);raf=requestAnimationFrame(loop);tbState();
+sweepCb=()=>{const h=hold.slice();live=false;cancelAnimationFrame(raf);R.db=h;R.f0=null;R.src='Resonance sweep';R.A=analyse(h,R.binHz,null);selPk=-1;showTab('spec');panels();redraw();$('srcLine').textContent='Resonance sweep: max-hold of mic during sine sweep. Red peaks = resonances.';st('Sweep done. Mic still open: press Stop to close it.');addLog(true)};
+genPlay(true);st('Finding resonances - keep quiet…')}
+
+/* ---------- log, export ---------- */
+function addLog(auto){if(!R||!R.A){st('Nothing to log');return}LOG.unshift({t:Date.now(),s:R.src||'Live',f0:R.f0||0,l:+R.lvl.toFixed(1),p:R.A.pk.slice(0,5).map(p=>[+p.f.toFixed(1),+p.db.toFixed(1),+p.q.toFixed(1),p.type])});saveLog();renderLog();if(!auto)st('Added to log')}
+function renderLog(){$('tLog').innerHTML=LOG.length?LOG.map((e,i)=>{const n=noteOf(e.f0);return`<tr><td>${new Date(e.t).toLocaleString([], {day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'})}</td><td>${esc(e.s)}</td><td class="n">${e.f0?e.f0.toFixed(2):'—'}</td><td>${n?n.name:'—'}</td><td class="n">${e.l}</td><td>${e.p.map(p=>Math.round(p[0])).join(', ')}</td><td><button data-del="${i}" style="min-height:28px;padding:0 8px">Delete</button></td></tr>`}).join(''):'<tr><td colspan="7">Log is empty.</td></tr>'}
+const logCSV=()=>'time,source,f0_hz,note,level_dbfs,peak1_hz,peak1_db,peak1_q,peak1_type,peak2_hz,peak2_db,peak2_q,peak2_type,peak3_hz,peak3_db,peak3_q,peak3_type\n'+LOG.map(e=>[new Date(e.t).toISOString(),'"'+e.s.replace(/"/g,'""')+'"',e.f0?e.f0.toFixed(2):'',e.f0?noteOf(e.f0).name:'',e.l,...e.p.slice(0,3).flat()].join(',')).join('\n');
+function resultsText(){if(!R)return'';const n=noteOf(R.f0);return['FreqScope result - '+(R.src||'Live')+' - '+new Date().toLocaleString(),'Fundamental: '+(R.f0?R.f0.toFixed(2)+' Hz ('+n.name+' '+n.c+' cents)':'none'),'Level: '+R.lvl.toFixed(1)+' dBFS','',
+'#  Freq Hz   Level dB  Q     Type',...R.A.pk.map((p,i)=>`${String(i+1).padEnd(3)}${p.f.toFixed(1).padStart(8)}  ${p.db.toFixed(1).padStart(8)}  ${p.q.toFixed(1).padStart(5)}  ${p.type}`),'','Findings:',...findings(R,R.A).map(x=>'- '+x.replace(/<[^>]+>/g,''))].join('\n')}
+async function copy(t,what){try{await navigator.clipboard.writeText(t);st(what+' copied')}catch(e){const a=document.createElement('textarea');a.value=t;document.body.append(a);a.select();let ok=false;try{ok=document.execCommand('copy')}catch(_){}a.remove();st(ok?what+' copied':'Copy blocked here')}}
+function save(blob,name){if(embedded){dialog('Save file','<p>This viewer cannot save files.</p><p>1. Use the installed app to save files.</p><p>2. Or use <b>File → Copy results</b>.</p>');return}const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);st('Saved '+name)}
+function wav(x,sr){const b=new ArrayBuffer(44+x.length*2),v=new DataView(b),w=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i))};w(0,'RIFF');v.setUint32(4,36+x.length*2,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,sr,true);v.setUint32(28,sr*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,x.length*2,true);for(let i=0;i<x.length;i++)v.setInt16(44+i*2,Math.max(-1,Math.min(1,x[i]))*32767,true);return new Blob([b],{type:'audio/wav'})}
+const stamp=()=>{const d=new Date(),p=n=>String(n).padStart(2,'0');return`${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}`};
+
+/* ---------- dialogs ---------- */
+function dialog(title,html,btns=[['OK',null]]){$('dlgT').textContent=title;$('dlgB').innerHTML=html;$('dlgF').innerHTML='';btns.forEach(([t,fn])=>{const b=document.createElement('button');b.textContent=t;b.onclick=()=>{if(fn&&fn()===false)return;$('dlg').hidden=true};$('dlgF').append(b)});$('dlg').hidden=false;$('dlgF').lastChild.focus()}
+$('dlgX').onclick=()=>$('dlg').hidden=true;
+function settings(){const o=(v,l,c)=>`<option value="${v}"${c?' selected':''}>${l}</option>`;
+dialog('Settings',`<div class="fr"><label for="sFft">FFT size</label><select id="sFft">${[4096,8192,16384,32768].map(v=>o(v,v+' points',S.fft==v)).join('')}</select></div>
+<div class="fr"><label for="sSm">Live smoothing</label><input type="number" id="sSm" min="0" max="0.95" step="0.05" value="${S.smooth}"></div>
+<div class="fr"><label for="sLo">Range low Hz</label><input type="number" id="sLo" min="10" max="5000" value="${S.lo}"></div>
+<div class="fr"><label for="sHi">Range high Hz</label><input type="number" id="sHi" min="200" max="24000" value="${S.hi}"></div>
+<div class="fr"><label for="sNp">Peaks to list</label><input type="number" id="sNp" min="3" max="20" value="${S.npk}"></div>
+<div class="fr"><label for="sTh">Peak window dB</label><input type="number" id="sTh" min="20" max="90" value="${S.thr}"></div>
+<div class="fr"><label for="sA4">A4 reference Hz</label><input type="number" id="sA4" min="415" max="466" step="0.1" value="${S.a4}"></div>
+<div class="fr"><label for="sCal">Mic calibration dB</label><input type="number" id="sCal" min="-40" max="140" step="0.5" value="${S.cal}"></div>
+<div class="fr"><label for="sHum">Mains frequency</label><select id="sHum">${o(50,'50 Hz (India, Europe)',S.hum==50)}${o(60,'60 Hz (USA)',S.hum==60)}</select></div>
+<div class="fr"><label for="sWa">Weighting</label><select id="sWa">${o(0,'None (flat)',!S.wA)}${o(1,'A-weighting',S.wA)}</select></div>
+<p class="hint">Bigger FFT = finer frequency detail, slower response. Calibration adds a fixed dB offset (enter +94 when a 94 dB SPL calibrator reads 0 dBFS).</p>`,
+[['Defaults',()=>{S={...DEF};saveS();applyS();return true}],['Cancel',null],['OK',()=>{const n=(id,a,b,d)=>{const v=+$(id).value;return isFinite(v)?Math.max(a,Math.min(b,v)):d};
+S.fft=+$('sFft').value;S.smooth=n('sSm',0,.95,.6);S.lo=n('sLo',10,5000,20);S.hi=n('sHi',200,24000,20000);if(S.hi<=S.lo*2)S.hi=S.lo*10;S.npk=Math.round(n('sNp',3,20,10));S.thr=n('sTh',20,90,50);S.a4=n('sA4',415,466,440);S.cal=n('sCal',-40,140,0);S.hum=+$('sHum').value;S.wA=$('sWa').value==='1';saveS();applyS()}]])}
+function applyS(){if(an){an.fftSize=S.fft;an.smoothingTimeConstant=S.smooth}hold=null;sgInit();if(R&&R.x)fromBuffer(R.x,R.sr,R.src);else redraw();st('Settings applied')}
+const HELP=`<p><b>Measure</b></p><p>1. Select <b>Live</b> to see the spectrum in real time.<br>2. Select <b>Rec 10 s</b> to record and analyse 10 seconds.<br>3. Select <b>Open…</b> to analyse an audio file (first ${DEF.fileSec} s).</p>
+<p><b>Read the result</b></p><p>Yellow line = fundamental (f0). Blue marks = harmonics. Red marks = resonances (not harmonics). Orange = mains hum. Q = sharpness of the peak. λ/2 = half wavelength (room size that can cause a mode).</p>
+<p><b>Find resonances</b></p><p>Generator → Find resonances. The speaker plays a sweep. The mic holds the loudest level per frequency.</p>
+<p><b>Compare</b></p><p>Store a result as A. Measure again. The Compare tab shows the difference.</p>
+<p><b>NOTE:</b> Phone mics are not calibrated. Levels are relative (dBFS) unless you set a calibration.</p>
+<p>Keys: L live, R record, S stop, Space freeze.</p>`;
+
+/* ---------- UI wiring ---------- */
+function showTab(t){tab=t;document.querySelectorAll('.tab').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t));['spec','sg','tun','gen','cmp','log'].forEach(x=>$('t-'+x).hidden=x!==t);if(t==='cmp')cmpTable();if(t==='log')renderLog();if(t==='tun'&&R)updTun(R.f0);requestAnimationFrame(redraw)}
+const ACT={live:goLive,rec:goRec,stop:()=>{genStop();sweepCb=null;stopMic();st('Stopped. Last result is kept.')},freeze:()=>{if(!live){st('Freeze works in Live mode');return}frozen=!frozen;tbState();st(frozen?'Frozen':'Live - listening')},
+open:()=>$('file').click(),find:findRes,resethold:()=>{hold=null;st('Peak hold reset')},addlog:()=>addLog(false),
+savewav:()=>{if(!R||!R.x){dialog('Save recording','<p>No recording in memory. Select Rec 10 s or open a file first.</p>');return}save(wav(R.x,R.sr),'FreqScope-'+stamp()+'.wav')},
+savecsv:()=>{if(!R)return;let s='freq_hz,db\n';for(let i=1;i<R.db.length;i++){const f=i*R.binHz;if(f<S.lo)continue;if(f>S.hi)break;s+=f.toFixed(2)+','+R.db[i].toFixed(2)+'\n'}save(new Blob([s],{type:'text/csv'}),'FreqScope-spectrum-'+stamp()+'.csv')},
+copy:()=>copy(resultsText(),'Results'),storeA:()=>{if(!R||!R.A){st('Nothing to store');return}refA={db:R.db.slice(),binHz:R.binHz,f0:R.f0,A:R.A,label:(R.src||'Live')+' '+new Date().toLocaleTimeString()};st('Stored as A');cmpTable();redraw()},
+clearA:()=>{refA=null;$('tCmp').innerHTML='';$('cIns').innerHTML='<li>Store a measurement as A, then measure again.</li>';redraw();st('A cleared')},
+logx:()=>{S.logx=!S.logx;saveS();sgInit();if(R&&R.x)sgFromBuffer(R.x,R.sr);redraw();st(S.logx?'Log frequency axis':'Linear frequency axis')},
+settings,help:()=>dialog('How to use FreqScope',HELP),about:()=>dialog('About FreqScope','<p><b>FreqScope 2.0</b></p><p>Frequency analyzer: FFT spectrum (Welch average), YIN pitch detection, peak Q, harmonic and hum classification, spectrogram, tuner, generator.</p><p>Works offline when installed.</p>')};
+document.addEventListener('click',e=>{const m=e.target.closest('.mi>button');document.querySelectorAll('.mi').forEach(x=>{if(!m||x!==m.parentElement){x.classList.remove('open');x.firstElementChild.setAttribute('aria-expanded','false')}});
+if(m){const p=m.parentElement,o=!p.classList.contains('open');p.classList.toggle('open',o);m.setAttribute('aria-expanded',o);return}
+const a=e.target.closest('[data-a]');if(a){const k=a.dataset.a;if(k.startsWith('tab:'))showTab(k.slice(4));else ACT[k]&&ACT[k]()}
+const t=e.target.closest('.tab');if(t)showTab(t.dataset.t);
+const r=e.target.closest('#tPk tr[data-i]');if(r){selPk=+r.dataset.i===selPk?-1:+r.dataset.i;panels();redraw()}
+const d=e.target.closest('[data-del]');if(d){LOG.splice(+d.dataset.del,1);saveLog();renderLog()}
+const pf=e.target.closest('[data-f]');if(pf){$('gF').value=pf.dataset.f;$('gFs').value=f2s(+pf.dataset.f);if(gen&&gen.s.frequency)gen.s.frequency.setTargetAtTime(+pf.dataset.f,ac.currentTime,.02)}});
+document.addEventListener('keydown',e=>{if(e.target.matches('input,select,textarea')||!$('dlg').hidden)return;const k=e.key.toLowerCase();if(k==='l')goLive();else if(k==='r')goRec();else if(k==='s')ACT.stop();else if(k===' '){e.preventDefault();ACT.freeze()}else if(k==='escape')$('dlg').hidden=true});
+const pt=e=>{const r=e.currentTarget.getBoundingClientRect();cur={cv:'cSpec',x:e.clientX-r.left};if(!live||frozen)redraw()};
+$('pSpec').addEventListener('pointerdown',pt);$('pSpec').addEventListener('pointermove',e=>{if(e.pointerType==='mouse'||e.buttons)pt(e)});
+$('file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;ACT.stop();st('Decoding '+f.name+'…');
+try{ctx();const buf=await ac.decodeAudioData(await f.arrayBuffer()),sr=buf.sampleRate,n=Math.min(buf.length,sr*DEF.fileSec),x=new Float32Array(n);
 for(let c=0;c<buf.numberOfChannels;c++){const d=buf.getChannelData(c);for(let i=0;i<n;i++)x[i]+=d[i]/buf.numberOfChannels}
-analyse(x,sr,f.name+(buf.length>n?' (first 10 s)':''))}catch(err){msg('Cannot read this file. Try WAV, MP3 or M4A.',1)}e.target.value=''};
-$('range').onchange=$('npk').onchange=()=>{if(mode==='idle'&&last&&last.x)analyse(last.x,last.sr,'Re-analysed');else draw()};
-$('bCopy').onclick=async()=>{if(!last)return;const n=note(last.f0);const t=['Fundamental: '+(last.f0?last.f0.toFixed(2)+' Hz '+n.name+' '+n.c+' cents':'none'),...last.pk.map((p,i)=>`${i+1}. ${p.f.toFixed(1)} Hz  ${p.db.toFixed(1)} dB`+(last.f0?'  x'+(p.f/last.f0).toFixed(2):''))].join('\n');
-try{await navigator.clipboard.writeText(t);msg('Results copied.')}catch(e){msg('Copy blocked by this viewer.',1)}};
+await fromBuffer(x,sr,f.name+(buf.length>n?' (first '+DEF.fileSec+' s)':''));addLog(true)}catch(err){dialog('Open file','<p>Cannot read this file. Use WAV, MP3, M4A or OGG.</p>')}};
+$('gF').onchange=()=>{const f=Math.max(10,Math.min(22000,+$('gF').value||440));$('gF').value=f;$('gFs').value=f2s(f);if(gen&&gen.s.frequency)gen.s.frequency.setTargetAtTime(f,ac.currentTime,.02)};
+$('gFs').oninput=()=>{const v=s2f(+$('gFs').value),f=+v.toFixed(v<100?1:0);$('gF').value=f;if(gen&&gen.s.frequency)gen.s.frequency.setTargetAtTime(f,ac.currentTime,.02)};$('gFs').value=f2s(440);
+$('gL').oninput=()=>{$('gLv').textContent=$('gL').value+' dBFS';if(gen)gen.g.gain.setTargetAtTime(10**($('gL').value/20),ac.currentTime,.02)};
+$('gPlay').onclick=()=>genPlay(false);$('gStop').onclick=genStop;$('gSweep').onclick=()=>genPlay(true);$('gWave').onchange=()=>{if(gen&&!$('gSweep').classList.contains('on'))genPlay(false)};
+$('lCopy').onclick=()=>copy(logCSV(),'Log CSV');$('lSave').onclick=()=>save(new Blob([logCSV()],{type:'text/csv'}),'FreqScope-log-'+stamp()+'.csv');
+$('lClear').onclick=()=>dialog('Clear log','<p>Delete all '+LOG.length+' log entries? You cannot undo this.</p>',[['Cancel',null],['Delete all',()=>{LOG=[];saveLog();renderLog();st('Log cleared')}]]);
+$('tInst').onchange=()=>{if(R)updTun(R.f0)};
+const ro=new ResizeObserver(()=>redraw());['pSpec','pSg','pCmp'].forEach(id=>ro.observe($(id)));ro.observe(document.querySelector('.gauge'));
 
-/* demo signal: 110 Hz tone with body resonances at 420 and 1150 Hz */
-{const sr=44100,n=sr*3,x=new Float32Array(n),f0=110;const res=f=>1/Math.sqrt((1-(f/420)**2)**2+(f/420/4)**2)+.7/Math.sqrt((1-(f/1150)**2)**2+(f/1150/5)**2);
-let s=12345;const rnd=()=>(s=(s*16807)%2147483647)/2147483647-.5;
-for(let h=1;h<=40;h++){const f=f0*h;if(f>sr/2)break;const a=.05*res(f)/h;for(let i=0;i<n;i++)x[i]+=a*Math.sin(2*Math.PI*f*i/sr+h)}for(let i=0;i<n;i++)x[i]+=.002*rnd();
-const showDemo=async()=>{await analyse(x,sr,'Demo signal');msg('Demo signal shown (110 Hz tone, resonances near 420 Hz and 1.15 kHz). Press Live, Record 10 s or Load audio file.')};showDemo()}
+/* demo signal so the tool opens mid-use */
+{const sr=44100,n=sr*3,x=new Float32Array(n),f0=110,res=f=>1/Math.sqrt((1-(f/420)**2)**2+(f/420/6)**2)+.8/Math.sqrt((1-(f/1150)**2)**2+(f/1150/8)**2)+.4/Math.sqrt((1-(f/2700)**2)**2+(f/2700/10)**2);let s=7;const rnd=()=>(s=(s*16807)%2147483647)/2147483647-.5;
+for(let h=1;h<=60;h++){const f=f0*h;if(f>sr/2)break;const a=.04*res(f)/h,w=2*Math.PI*f/sr;for(let i=0;i<n;i++)x[i]+=a*Math.sin(w*i+h)}for(let i=0;i<n;i++)x[i]+=.003*rnd()+.004*Math.sin(2*Math.PI*50*i/sr);
+fromBuffer(x,sr,'Demo signal').then(()=>{$('srcLine').textContent='Demo signal (sample): 110 Hz tone with resonances near 420 Hz, 1.15 kHz and 2.7 kHz, plus 50 Hz hum. Press Live, Rec 10 s or Open.';st('Ready')})}
+renderLog();
+if(!embedded&&'serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 </script>
-<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})</script>
 </body>
 </html>
